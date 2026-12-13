@@ -279,7 +279,7 @@ function Topbar() {
   };
 
   return (
-    <header className="shrink-0 border-b border-brand-100 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+    <header className="shrink-0 border-b border-brand-100 bg-white">
       <div className="flex h-14 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">
         <button
           type="button"
