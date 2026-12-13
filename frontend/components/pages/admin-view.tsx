@@ -722,7 +722,7 @@ function CategoriesTab() {
   const row = (c: Category, depth: number) => (
     <li key={c.id}>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 hover:bg-slate-50 sm:flex-nowrap sm:gap-3" style={{ paddingLeft: 16 + Math.min(depth, 4) * 18 }}>
-        <Icon name="tag" size={16} className="shrink-0 text-violet-500" />
+        <Icon name="tag" size={16} className="shrink-0 text-cyan-600" />
         <div className="min-w-0 flex-1 basis-36">
           <div className="truncate text-sm font-medium text-slate-800">{c.name}</div>
           {c.description && <div className="truncate text-xs text-slate-500">{c.description}</div>}

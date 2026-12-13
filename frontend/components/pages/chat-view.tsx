@@ -1038,7 +1038,7 @@ function DocPicker({ open, docs, selected, onClose, onSave }: { open: boolean; d
                       )}
                     >
                       <input type="checkbox" readOnly checked={allSelected} className="h-4 w-4 accent-brand-600" />
-                      <Icon name="tag" size={15} className={allSelected ? "text-brand-600" : "text-violet-500"} />
+                      <Icon name="tag" size={15} className={allSelected ? "text-brand-600" : "text-cyan-600"} />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium text-slate-800">{c.name}</div>
                         {c.description && <div className="truncate text-xs text-slate-500">{c.description}</div>}

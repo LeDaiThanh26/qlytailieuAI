@@ -3,7 +3,7 @@ import type { Api, FileBlob, RagStreamCallbacks } from "./contract";
 import { mapBackendUser } from "./auth";
 import { mapBackendFolder, toFolderTree } from "./folders";
 import { ApiError, session } from "./session";
-import type { ActivityLog, AdminDashboardStats, AdminFeedbackItem, Category, Chunk, Conversation, CopilotAction, CrossSearchResult, DocumentComment, DocumentCompareResult, DocumentContent, DocumentItem, DocumentMindMapResult, DocumentQuery, DocumentSummary, DocumentVersion, DocumentVersionDiff, DuplicateCheckResult, Feedback, GraphConceptType, KnowledgeGraphResult, Message, MindMapNode, Notification, Page, ProcessingStatus, ProcessingTask, Review, ReviewStatus, SemanticHit, Share, SharePermission, SharedDocument, Source, UploadResult, User } from "../types";
+import type { ActivityLog, AdminDashboardStats, AdminFeedbackItem, Category, Chunk, Conversation, CopilotAction, CrossSearchResult, DocumentComment, DocumentCompareResult, DocumentContent, DocumentItem, DocumentMindMapResult, DocumentQuery, DocumentSummary, DocumentVersion, DocumentVersionDiff, DuplicateCheckResult, Feedback, Message, MindMapNode, Notification, Page, ProcessingStatus, ProcessingTask, Review, ReviewStatus, SemanticHit, Share, SharePermission, SharedDocument, Source, UploadResult, User } from "../types";
 
 const rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/be_aifile/api/v1").replace(/\/$/, "");
 const BASE = rawBase.endsWith("/api/v1") ? rawBase : `${rawBase}/api/v1`;
@@ -1134,53 +1134,6 @@ export const realApi: Api = {
           ? raw.suggestedFollowUps.map(String)
           : [],
       };
-    },
-    knowledgeGraph: async (input) => {
-      const payload = {
-        folderId: input?.folderId ? Number(input.folderId) : undefined,
-        categoryId: input?.categoryId ? Number(input.categoryId) : undefined,
-        documentIds: input?.documentIds?.length ? input.documentIds.map(Number) : undefined,
-        maxDocuments: input?.maxDocuments ?? 25,
-      };
-      const raw = await post<Record<string, unknown>>("/documents/knowledge-graph", payload);
-      const allowedTypes = new Set<GraphConceptType>(["CONCEPT", "TECHNOLOGY", "ENTITY", "POLICY", "METRIC"]);
-      const docsRaw = Array.isArray(raw?.documents) ? raw.documents : [];
-      const clustersRaw = Array.isArray(raw?.clusters) ? raw.clusters : [];
-      const conceptsRaw = Array.isArray(raw?.concepts) ? raw.concepts : [];
-      const relationsRaw = Array.isArray(raw?.relations) ? raw.relations : [];
-      return {
-        overview: String(raw?.overview ?? ""),
-        documents: docsRaw.map((d: any) => ({
-          id: String(d?.id ?? ""),
-          title: String(d?.title ?? "Tài liệu"),
-          format: String(d?.format ?? ""),
-          categories: Array.isArray(d?.categories) ? d.categories.map(String) : [],
-          summary: String(d?.summary ?? ""),
-        })),
-        clusters: clustersRaw.map((c: any, idx: number) => ({
-          id: String(c?.id ?? `c-${idx}`),
-          label: String(c?.label ?? "Chủ đề"),
-          color: String(c?.color ?? "#4f46e5"),
-          documentIds: Array.isArray(c?.documentIds) ? c.documentIds.map(String) : [],
-        })),
-        concepts: conceptsRaw.map((k: any, idx: number) => {
-          const t = String(k?.type ?? "CONCEPT").toUpperCase() as GraphConceptType;
-          return {
-            id: String(k?.id ?? `k-${idx}`),
-            label: String(k?.label ?? "Khái niệm"),
-            type: allowedTypes.has(t) ? t : "CONCEPT",
-            description: String(k?.description ?? ""),
-            importance: Number(k?.importance ?? 3),
-            documentIds: Array.isArray(k?.documentIds) ? k.documentIds.map(String) : [],
-          };
-        }),
-        relations: relationsRaw.map((r: any) => ({
-          sourceDocId: String(r?.sourceDocId ?? ""),
-          targetDocId: String(r?.targetDocId ?? ""),
-          label: String(r?.label ?? "Liên quan"),
-          strength: Number(r?.strength ?? 2),
-        })),
-      } satisfies KnowledgeGraphResult;
     },
     mindMap: async (id) => {
       const raw = await post<Record<string, unknown>>(`/documents/${id}/mind-map`);

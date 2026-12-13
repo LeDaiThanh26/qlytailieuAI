@@ -120,9 +120,17 @@ export function LoginView() {
 
   return (
     <div className="flex min-h-full bg-white">
-      <div className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-600/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-brand-500/20 blur-3xl" />
+      <div className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-linear-to-br from-brand-950 via-brand-900 to-brand-700 p-12 text-white lg:flex">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
+        <div className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-400/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-sky-400/20 blur-3xl" />
         <div className="relative flex items-center gap-2.5">
           <LogoMark size={36} />
           <span className="text-xl font-semibold tracking-tight">DocAI</span>
@@ -133,25 +141,25 @@ export function LoginView() {
             <br />
             tài liệu bằng AI
           </h1>
-          <p className="mt-4 max-w-md text-slate-400">Tải tài liệu lên, để AI đọc hiểu, rồi tìm kiếm và hỏi đáp trên toàn bộ kho tri thức của bạn.</p>
+          <p className="mt-4 max-w-md text-brand-100/80">Tải tài liệu lên, để AI đọc hiểu, rồi tìm kiếm và hỏi đáp trên toàn bộ kho tri thức của bạn.</p>
           <ul className="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-6">
             {FEATURES.map(([icon, t, d]) => (
               <li key={t} className="flex gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-300">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-200 ring-1 ring-white/10">
                   <Icon name={icon} size={18} />
                 </span>
                 <div>
                   <div className="text-sm font-medium">{t}</div>
-                  <div className="text-xs leading-relaxed text-slate-400">{d}</div>
+                  <div className="text-xs leading-relaxed text-brand-100/70">{d}</div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">© 2026 DocAI · Hệ thống quản lý tài liệu thông minh</p>
+        <p className="relative text-xs text-brand-200/60">© 2026 DocAI · Hệ thống quản lý tài liệu thông minh</p>
       </div>
 
-      <div className="flex flex-1 items-center justify-center p-6">
+      <div className="flex flex-1 items-center justify-center bg-linear-to-b from-white to-brand-50/60 p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             <LogoMark size={34} />

@@ -223,47 +223,6 @@ export interface CopilotResult {
   suggestedFollowUps: string[];
 }
 
-export type GraphConceptType = "CONCEPT" | "TECHNOLOGY" | "ENTITY" | "POLICY" | "METRIC";
-
-export interface GraphDocNode {
-  id: ID;
-  title: string;
-  format: string;
-  categories: string[];
-  summary: string;
-}
-
-export interface GraphCluster {
-  id: string;
-  label: string;
-  color: string;
-  documentIds: ID[];
-}
-
-export interface GraphConcept {
-  id: string;
-  label: string;
-  type: GraphConceptType;
-  description: string;
-  importance: number;
-  documentIds: ID[];
-}
-
-export interface GraphRelation {
-  sourceDocId: ID;
-  targetDocId: ID;
-  label: string;
-  strength: number;
-}
-
-export interface KnowledgeGraphResult {
-  overview: string;
-  documents: GraphDocNode[];
-  clusters: GraphCluster[];
-  concepts: GraphConcept[];
-  relations: GraphRelation[];
-}
-
 export interface MindMapNode {
   id: string;
   label: string;

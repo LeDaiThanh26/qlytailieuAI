@@ -24,7 +24,6 @@ import type {
   Feedback,
   Folder,
   ID,
-  KnowledgeGraphResult,
   Message,
   Notification,
   Page,
@@ -134,12 +133,6 @@ export interface Api {
         history?: CopilotTurn[];
       },
     ): Promise<CopilotResult>;
-    knowledgeGraph(input?: {
-      folderId?: ID | null;
-      categoryId?: ID | null;
-      documentIds?: ID[];
-      maxDocuments?: number;
-    }): Promise<KnowledgeGraphResult>;
     mindMap(documentId: ID): Promise<DocumentMindMapResult>;
     crossSearch(
       documentId: ID,
