@@ -1,0 +1,32 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /be_aifile/api/v1/
+
+spring:
+  datasource:
+    url: ${DBMS_CONNECTION:jdbc:mysql://localhost:3306/be_aifile}
+    driverClassName: "com.mysql.cj.jdbc.Driver"
+    username: ${DBMS_USERNAME:root}
+    password: ${DBMS_PASSWORD:***}
+  jpa:
+    hibernate:
+      ddl-auto: update
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    show-sql: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:./uploads}
+jwt:
+  signerkey: "${JWT_SIGNER_KEY:***}"
+  expiration-days: 7
+  valid-duration: 3600 # in second
+  refreshable-duration: 36000 # in second(demo)
+# AI Service
+ai:
+  service:
+    base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}

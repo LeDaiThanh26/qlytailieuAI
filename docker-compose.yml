@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # 1. DATABASE: MySQL 8.0
+  # ==========================================
+  mysql:
+    image: mysql:8.0
+    container_name: docai-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-123456}
+      MYSQL_DATABASE: be_aifile
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - docai-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # 2. AI SERVICE: Python FastAPI
+  # ==========================================
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: docai-ai-service
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - UPLOAD_DIR=/app/uploads
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - docai-network
+
+  # ==========================================
+  # 3. BACKEND: Spring Boot
+  # ==========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: docai-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      DBMS_CONNECTION: jdbc:mysql://mysql:3306/be_aifile?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      DBMS_USERNAME: root
+      DBMS_PASSWORD: ${DB_PASSWORD:-123456}
+      AI_SERVICE_BASE_URL: http://ai-service:8000
+      FILE_UPLOAD_DIR: /app/uploads
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    networks:
+      - docai-network
+
+  # ==========================================
+  # 4. FRONTEND: Next.js
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: docai-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_MODE: real
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/be_aifile/api/v1
+      TZ: Asia/Ho_Chi_Minh
+    depends_on:
+      - backend
+    networks:
+      - docai-network
+
+volumes:
+  db_data:
+  uploads_data:
+
+networks:
+  docai-network:
+    driver: bridge
