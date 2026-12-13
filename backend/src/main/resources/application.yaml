@@ -22,7 +22,8 @@ spring:
 file:
   upload-dir: ${FILE_UPLOAD_DIR:./uploads}
 jwt:
-  signerkey: "${JWT_SIGNER_KEY:***}"
+  # Khoá ký JWT lấy từ biến môi trường, dài tối thiểu 64 ký tự (HS512). Không ghi cứng vào repo.
+  signerkey: ${JWT_SIGNER_KEY}
   expiration-days: 7
   valid-duration: 3600 # in second
   refreshable-duration: 36000 # in second(demo)
