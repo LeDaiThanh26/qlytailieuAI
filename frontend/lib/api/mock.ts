@@ -1018,54 +1018,6 @@ export const mockApi: Api = {
           ],
         };
       }, 350),
-    knowledgeGraph: (input) =>
-      run(() => {
-        const dbNow = load();
-        const docs = dbNow.documents
-          .filter((d) => !d.deletedAt && d.processingStatus === "COMPLETED")
-          .filter((d) => !input?.folderId || d.folderId === input.folderId)
-          .filter((d) => !input?.categoryId || d.categories.some((c) => c.id === input.categoryId))
-          .slice(0, input?.maxDocuments ?? 25);
-        const docNodes = docs.map((d) => ({
-          id: d.id,
-          title: d.title,
-          format: d.format,
-          categories: d.categories.map((c) => c.name),
-          summary: d.description || `Tài liệu ${d.format.toUpperCase()} trong kho tri thức.`,
-        }));
-        const palette = ["#4f46e5", "#0284c7", "#059669", "#d97706"];
-        const catGroups = new Map<string, string[]>();
-        docs.forEach((d) => {
-          const cat = d.categories[0]?.name || "Tri thức chung";
-          catGroups.set(cat, [...(catGroups.get(cat) ?? []), d.id]);
-        });
-        const clusters = Array.from(catGroups.entries()).map(([label, documentIds], i) => ({
-          id: `c-${i}`,
-          label,
-          color: palette[i % palette.length],
-          documentIds,
-        }));
-        const concepts = clusters.map((c, i) => ({
-          id: `k-${i}`,
-          label: c.label,
-          type: "CONCEPT" as const,
-          description: `Chủ đề liên kết ${c.documentIds.length} tài liệu trong kho.`,
-          importance: Math.min(5, c.documentIds.length + 2),
-          documentIds: c.documentIds,
-        }));
-        return {
-          overview: `Bản đồ tri thức tổng hợp từ ${docs.length} tài liệu trong ${clusters.length} cụm chủ đề.`,
-          documents: docNodes,
-          clusters,
-          concepts,
-          relations: docs.slice(0, -1).map((d, i) => ({
-            sourceDocId: d.id,
-            targetDocId: docs[i + 1].id,
-            label: "Cùng kho tri thức",
-            strength: 2,
-          })),
-        };
-      }, 350),
     mindMap: (docId) =>
       run(() => {
         const d = readableDoc(docId);

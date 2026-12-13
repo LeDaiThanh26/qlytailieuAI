@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // ---------------- Button ----------------
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
+  primary: "bg-brand-600 text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700",
   secondary: "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50",
   ghost: "text-slate-600 hover:bg-slate-100",
   danger: "bg-red-600 text-white hover:bg-red-700",
@@ -109,7 +109,7 @@ export function Modal({
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-950/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" className={cn("relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 animate-pop-in", width)}>
         {title && (
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:gap-4 sm:px-5 sm:py-4">

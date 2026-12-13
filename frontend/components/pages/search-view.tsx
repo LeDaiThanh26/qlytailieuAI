@@ -354,7 +354,7 @@ function SemanticResult({ hit, matchCount, q }: { hit: SemanticHit; matchCount: 
           {hit.categories && hit.categories.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {hit.categories.map((c) => (
-                <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700">
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-700">
                   <Icon name="tag" size={11} />
                   {c.name}
                 </span>

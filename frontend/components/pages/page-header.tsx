@@ -5,7 +5,7 @@ export function PageHeader({ icon, title, description, actions }: { icon?: IconN
     <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3.5 pt-4 sm:px-5 sm:pb-4 sm:pt-5">
       <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">
         {icon && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 sm:h-10 sm:w-10">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-brand-50 to-brand-100 text-brand-600 ring-1 ring-brand-200/70 sm:h-10 sm:w-10">
             <Icon name={icon} size={20} />
           </span>
         )}
