@@ -1,6 +1,6 @@
 # DocAI – qlytailieuAI
 
-Hệ thống quản lý và khai thác tài liệu bằng AI: lưu trữ có thư mục và phiên bản, trích xuất nội dung (PDF, Word, Excel, PowerPoint, ảnh OCR), tìm kiếm ngữ nghĩa, hỏi đáp RAG có trích dẫn nguồn, tóm tắt, so sánh tài liệu, Sơ đồ tư duy, chia sẻ và phân quyền, kiểm duyệt, trang quản trị.
+Hệ thống quản lý và khai thác tài liệu thông minh ứng dụng AI: lưu trữ có thư mục và phiên bản, trích xuất nội dung (PDF, Word, Excel, PowerPoint, ảnh OCR), tìm kiếm ngữ nghĩa, hỏi đáp RAG có trích dẫn nguồn, tóm tắt, so sánh tài liệu, Sơ đồ tư duy, chia sẻ và phân quyền, kiểm duyệt, trang quản trị.
 
 Chủ repo: LeDaiThanh26. Ngôn ngữ giao diện và tài liệu: tiếng Việt.
 
