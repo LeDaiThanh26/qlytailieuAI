@@ -65,7 +65,7 @@ const NAV: NavEntry[] = [
   { href: "/starred", label: "Đã gắn sao", icon: "star", group: "library" },
   { href: "/trash", label: "Thùng rác", icon: "trash", group: "library" },
   { href: "/chat", label: "Hỏi AI", icon: "sparkles", group: "ai", primary: "lg" },
-  { href: "/knowledge-map", label: "Bản đồ tri thức", icon: "map", group: "ai", primary: "xl" },
+  { href: "/mind-map", label: "Sơ đồ tư duy", icon: "compass", group: "ai", primary: "xl" },
   { href: "/compare", label: "So sánh", icon: "layers", group: "ai" },
   { href: "/search", label: "Tìm kiếm nâng cao", icon: "search", group: "ai" },
   { href: "/activity", label: "Hoạt động", icon: "activity", group: "system" },

@@ -106,7 +106,7 @@ export function DocumentPanel() {
             </Button>
             {!isReviewBlocked && d.processingStatus === "COMPLETED" && (
               <Link
-                href={`/knowledge-map?docId=${encodeURIComponent(d.id)}&mode=mindmap`}
+                href={`/mind-map?docId=${encodeURIComponent(d.id)}`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"
               >
                 <Icon name="compass" size={15} className="text-brand-600" />

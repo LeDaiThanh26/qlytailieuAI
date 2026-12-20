@@ -1,6 +1,6 @@
 import { Icon } from "./icons";
 
-/** Biểu tượng DocAI: ô vuông bo góc gradient indigo với tia sáng AI. */
+/** Biểu tượng DocAI: ô vuông bo góc gradient xanh da trời với tia sáng AI. */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <span

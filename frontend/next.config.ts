@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [{ source: "/knowledge-map", destination: "/mind-map", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {

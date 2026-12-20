@@ -20,13 +20,13 @@ interface PositionedNode {
 }
 
 const BRANCH_COLORS = [
-  "#4f46e5",
   "#0284c7",
-  "#059669",
+  "#0d9488",
+  "#2563eb",
   "#d97706",
   "#db2777",
   "#7c3aed",
-  "#0d9488",
+  "#059669",
 ];
 
 function computeMindMapLayout(
@@ -34,8 +34,8 @@ function computeMindMapLayout(
   collapsedIds: Set<string>,
 ): { nodes: PositionedNode[]; width: number; height: number } {
   const nodes: PositionedNode[] = [];
-  const rowGap = 58;
-  const colX = [50, 340, 670, 990];
+  const rowGap = 66;
+  const colX = [50, 370, 740, 1120];
 
   const countLeaves = (n: MindMapNode): number => {
     const kids = n.children ?? [];
@@ -59,9 +59,9 @@ function computeMindMapLayout(
     const labelLen = node.label.length;
     const w =
       depth === 0
-        ? Math.max(195, Math.min(250, labelLen * 7.2 + 40))
-        : Math.max(170, Math.min(255, labelLen * 6.6 + 44));
-    const h = depth === 0 ? 50 : 38;
+        ? Math.max(220, Math.min(280, labelLen * 8.4 + 44))
+        : Math.max(190, Math.min(290, labelLen * 7.6 + 48));
+    const h = depth === 0 ? 56 : 44;
     const kids = node.children ?? [];
     const isCollapsed = collapsedIds.has(node.id);
 
@@ -94,7 +94,7 @@ function computeMindMapLayout(
     }
   };
 
-  visit(root, 0, 70, "#4f46e5");
+  visit(root, 0, 70, "#0284c7");
   return { nodes, width: maxRight, height: Math.max(460, maxBottom) };
 }
 
@@ -242,7 +242,7 @@ export function MindMapCanvas({
           {layout.nodes.map((n) => {
             const isSelected = selectedId === n.node.id;
             const isRoot = n.depth === 0;
-            const maxChars = isRoot ? 26 : 30;
+            const maxChars = isRoot ? 28 : 34;
             const text =
               n.node.label.length > maxChars
                 ? `${n.node.label.slice(0, maxChars - 2)}…`
@@ -272,7 +272,7 @@ export function MindMapCanvas({
                 <text
                   x={isRoot ? 16 : 14}
                   y={n.h / 2 + 4}
-                  fontSize={isRoot ? 13 : 11.5}
+                  fontSize={isRoot ? 15 : 13.5}
                   fontWeight={isRoot ? 700 : 600}
                   fill={isRoot ? "#ffffff" : "#0f172a"}
                 >
@@ -281,8 +281,8 @@ export function MindMapCanvas({
 
                 {n.node.pageHint && (
                   <g transform={`translate(${n.w - 36}, -8)`}>
-                    <rect width={34} height={16} rx={8} fill="#eef2ff" stroke="#c7d2fe" />
-                    <text x={17} y={11} textAnchor="middle" fontSize={9} fontWeight={600} fill="#4338ca">
+                    <rect width={34} height={16} rx={8} fill="#e0f2fe" stroke="#bae6fd" />
+                    <text x={17} y={11} textAnchor="middle" fontSize={9} fontWeight={600} fill="#01579b">
                       Tr.{n.node.pageHint}
                     </text>
                   </g>

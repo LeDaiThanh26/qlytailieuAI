@@ -120,9 +120,9 @@ export function LoginView() {
 
   return (
     <div className="flex min-h-full bg-white">
-      <div className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-600/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-brand-500/20 blur-3xl" />
+      <div className="relative hidden w-[44%] flex-col justify-between overflow-hidden bg-linear-to-br from-brand-900 via-brand-700 to-brand-500 p-12 text-white lg:flex">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-white/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-brand-300/25 blur-3xl" />
         <div className="relative flex items-center gap-2.5">
           <LogoMark size={36} />
           <span className="text-xl font-semibold tracking-tight">DocAI</span>
@@ -133,22 +133,22 @@ export function LoginView() {
             <br />
             tài liệu bằng AI
           </h1>
-          <p className="mt-4 max-w-md text-slate-400">Tải tài liệu lên, để AI đọc hiểu, rồi tìm kiếm và hỏi đáp trên toàn bộ kho tri thức của bạn.</p>
+          <p className="mt-4 max-w-md text-sky-100/85">Tải tài liệu lên, để AI đọc hiểu, rồi tìm kiếm và hỏi đáp trên toàn bộ kho tri thức của bạn.</p>
           <ul className="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-6">
             {FEATURES.map(([icon, t, d]) => (
               <li key={t} className="flex gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-300">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
                   <Icon name={icon} size={18} />
                 </span>
                 <div>
                   <div className="text-sm font-medium">{t}</div>
-                  <div className="text-xs leading-relaxed text-slate-400">{d}</div>
+                  <div className="text-xs leading-relaxed text-sky-100/75">{d}</div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">© 2026 DocAI · Hệ thống quản lý tài liệu thông minh</p>
+        <p className="relative text-xs text-sky-100/70">© 2026 DocAI · Hệ thống quản lý tài liệu thông minh</p>
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6">
