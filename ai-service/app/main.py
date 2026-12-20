@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import GEMINI_API_KEY
+from app.config import GEMINI_API_KEY, GEMINI_API_KEYS
 from app.schemas import (
     AiProcessingRequest,
     AiProcessingResponse,
@@ -30,6 +30,7 @@ from app.schemas import (
     AiVersionDiffResponse,
 )
 from app.services.deps import searcher
+from app.services.gemini_pool import get_gemini_pool
 from app.services.document_processing_service import (
     process_document as process_document_service,
     convert_preview_pdf as convert_preview_pdf_service,
@@ -73,11 +74,17 @@ def root():
         "service": "Document AI Service",
         "status": "RUNNING",
         "geminiConfigured": bool(GEMINI_API_KEY),
+        "geminiKeys": len(GEMINI_API_KEYS),
     }
 
 @app.get("/health")
 def health():
-    return {"status": "UP"}
+    pool = get_gemini_pool()
+    return {
+        "status": "UP",
+        "geminiKeys": pool.key_count if pool else 0,
+        "geminiPool": pool.status() if pool else [],
+    }
 
 @app.post("/ai/processing/process", response_model=AiProcessingResponse)
 def process_document(request: AiProcessingRequest):
