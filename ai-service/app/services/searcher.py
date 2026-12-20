@@ -11,6 +11,7 @@ import unicodedata
 from typing import List, Dict, Tuple, Set
 import numpy as np
 from app.config import GEMINI_API_KEY, UPLOAD_DIR
+from app.services.gemini_pool import get_gemini_pool
 from app.schemas import AiChunkCandidate, AiSemanticSearchResult
 
 logger = logging.getLogger(__name__)
@@ -55,9 +56,9 @@ class SemanticSearcher:
 
         if GEMINI_API_KEY:
             try:
-                from google import genai
-                self.gemini_client = genai.Client(api_key=GEMINI_API_KEY)
-                logger.info("SemanticSearcher: Khởi tạo Google Gemini Client thành công.")
+                self.gemini_client = get_gemini_pool()
+                logger.info("SemanticSearcher: Khởi tạo Gemini (pool %d key) thành công.",
+                            self.gemini_client.key_count)
             except Exception as e:
                 logger.warning(f"SemanticSearcher: Không thể khởi tạo Gemini Client: {e}")
 

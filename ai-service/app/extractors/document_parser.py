@@ -52,10 +52,10 @@ class DocumentParser:
         if not GEMINI_API_KEY:
             raise RuntimeError("Chưa cấu hình GEMINI_API_KEY trong hệ thống để thực hiện nhận dạng ký tự (OCR).")
 
-        from google import genai
         from google.genai import types
+        from app.services.gemini_pool import get_gemini_pool
 
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = get_gemini_pool()
         part = types.Part.from_bytes(data=data_bytes, mime_type=mime_type)
 
         prompt = custom_prompt or (

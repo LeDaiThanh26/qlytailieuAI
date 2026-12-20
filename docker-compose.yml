@@ -36,6 +36,8 @@ services:
     ports:
       - "8000:8000"
     environment:
+      # Nhiều key (khác project) cách nhau bằng dấu phẩy; vẫn nhận GEMINI_API_KEY (một key) như cũ
+      - GEMINI_API_KEYS=${GEMINI_API_KEYS:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - UPLOAD_DIR=/app/uploads
       - TZ=Asia/Ho_Chi_Minh

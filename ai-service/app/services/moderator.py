@@ -2,6 +2,7 @@ import json
 import logging
 from typing import Tuple, List
 from app.config import GEMINI_API_KEY
+from app.services.gemini_pool import get_gemini_pool
 
 logger = logging.getLogger(__name__)
 
@@ -11,9 +12,10 @@ class DocumentModerator:
         self.gemini_client = None
         if GEMINI_API_KEY:
             try:
-                from google import genai
-                self.gemini_client = genai.Client(api_key=GEMINI_API_KEY)
-                logger.info("Khởi tạo Google Gemini Client thành công cho kiểm duyệt tài liệu.")
+                # Pool nhiều key, cùng giao diện với client của google-genai
+                self.gemini_client = get_gemini_pool()
+                logger.info("Khởi tạo Gemini (pool %d key) thành công cho kiểm duyệt tài liệu.",
+                            self.gemini_client.key_count)
             except Exception as e:
                 logger.warning(f"Không thể khởi tạo Gemini Client: {e}. Hệ thống sẽ sử dụng Rule-based fallback.")
 
