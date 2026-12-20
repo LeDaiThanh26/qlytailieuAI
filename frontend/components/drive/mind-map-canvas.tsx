@@ -20,13 +20,13 @@ interface PositionedNode {
 }
 
 const BRANCH_COLORS = [
-  "#4f46e5",
-  "#0284c7",
-  "#059669",
-  "#d97706",
-  "#db2777",
-  "#7c3aed",
+  "#2563eb",
+  "#0891b2",
   "#0d9488",
+  "#4f46e5",
+  "#059669",
+  "#0284c7",
+  "#7c3aed",
 ];
 
 function computeMindMapLayout(
@@ -94,7 +94,7 @@ function computeMindMapLayout(
     }
   };
 
-  visit(root, 0, 70, "#4f46e5");
+  visit(root, 0, 70, "#2563eb");
   return { nodes, width: maxRight, height: Math.max(460, maxBottom) };
 }
 
@@ -281,8 +281,8 @@ export function MindMapCanvas({
 
                 {n.node.pageHint && (
                   <g transform={`translate(${n.w - 36}, -8)`}>
-                    <rect width={34} height={16} rx={8} fill="#eef2ff" stroke="#c7d2fe" />
-                    <text x={17} y={11} textAnchor="middle" fontSize={9} fontWeight={600} fill="#4338ca">
+                    <rect width={34} height={16} rx={8} fill="#eff6ff" stroke="#bfdbfe" />
+                    <text x={17} y={11} textAnchor="middle" fontSize={9} fontWeight={600} fill="#1d4ed8">
                       Tr.{n.node.pageHint}
                     </text>
                   </g>

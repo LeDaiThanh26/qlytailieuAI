@@ -5,30 +5,31 @@
 }
 
 @theme {
-  /* Màu nhấn duy nhất: indigo */
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
+  /* Màu nhấn duy nhất: xanh dương */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
 
-  /* Thang xám trung tính (zinc) */
-  --color-slate-50: #fafafa;
-  --color-slate-100: #f4f4f5;
-  --color-slate-200: #e4e4e7;
-  --color-slate-300: #d4d4d8;
-  --color-slate-400: #a1a1aa;
-  --color-slate-500: #71717a;
-  --color-slate-600: #52525b;
-  --color-slate-700: #3f3f46;
-  --color-slate-800: #27272a;
-  --color-slate-900: #18181b;
-  --color-slate-950: #09090b;
+  /* Thang xám trung tính ngả xanh (slate) */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
 
   --animate-fade-in: fade-in 0.15s ease-out;
   --animate-pop-in: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.1);
@@ -54,28 +55,43 @@ body {
 }
 
 body {
-  background: #f4f4f5;
-  color: #18181b;
+  /* Nền xanh nhạt có vệt sáng phía trên để thẻ nội dung trắng nổi lên */
+  background-color: #eaf1fb;
+  background-image:
+    radial-gradient(60rem 28rem at 50% -8rem, rgb(191 219 254 / 0.55), transparent 70%),
+    linear-gradient(180deg, #edf3fc 0%, #e6eefa 100%);
+  background-attachment: fixed;
+  color: #0f172a;
   font-family: var(--font-sans);
   letter-spacing: -0.005em;
 }
 
 ::selection {
-  background: #c7d2fe;
-  color: #18181b;
+  background: #bfdbfe;
+  color: #0f172a;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d4d4d8 transparent;
+  scrollbar-color: #bcd0ea transparent;
 }
 
-.prose-chat strong { font-weight: 600; color: #18181b; }
-.prose-chat em { color: #71717a; font-size: 0.92em; }
+.prose-chat strong { font-weight: 600; color: #0f172a; }
+.prose-chat em { color: #64748b; font-size: 0.92em; }
 
 mark {
   background: #fde68a;
   color: inherit;
   border-radius: 3px;
   padding: 0 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

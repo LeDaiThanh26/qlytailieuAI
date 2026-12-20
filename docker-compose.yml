@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ==========================================
   # 1. DATABASE: MySQL 8.0
@@ -62,6 +60,7 @@ services:
       DBMS_USERNAME: root
       DBMS_PASSWORD: ${DB_PASSWORD:-123456}
       AI_SERVICE_BASE_URL: http://ai-service:8000
+      JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
       FILE_UPLOAD_DIR: /app/uploads
       TZ: Asia/Ho_Chi_Minh
     volumes:

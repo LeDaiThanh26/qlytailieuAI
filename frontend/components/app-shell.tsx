@@ -40,7 +40,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Topbar />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <main className="min-w-0 flex-1 p-2 sm:p-4">
-          <div className="h-full overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white shadow-sm">{children}</div>
+          <div className="h-full overflow-y-auto overflow-x-hidden rounded-2xl border border-brand-100 bg-white shadow-[0_10px_30px_-14px_rgb(30_64_175/0.28)]">{children}</div>
         </main>
         <DocumentPanel />
       </div>
@@ -65,7 +65,7 @@ const NAV: NavEntry[] = [
   { href: "/starred", label: "Đã gắn sao", icon: "star", group: "library" },
   { href: "/trash", label: "Thùng rác", icon: "trash", group: "library" },
   { href: "/chat", label: "Hỏi AI", icon: "sparkles", group: "ai", primary: "lg" },
-  { href: "/knowledge-map", label: "Bản đồ tri thức", icon: "map", group: "ai", primary: "xl" },
+  { href: "/mind-map", label: "Sơ đồ tư duy", icon: "compass", group: "ai", primary: "xl" },
   { href: "/compare", label: "So sánh", icon: "layers", group: "ai" },
   { href: "/search", label: "Tìm kiếm nâng cao", icon: "search", group: "ai" },
   { href: "/activity", label: "Hoạt động", icon: "activity", group: "system" },
@@ -279,7 +279,7 @@ function Topbar() {
   };
 
   return (
-    <header className="shrink-0 border-b border-slate-200 bg-white">
+    <header className="shrink-0 border-b border-brand-100 bg-white">
       <div className="flex h-14 items-center gap-2 px-3 sm:gap-2.5 sm:px-4">
         <button
           type="button"
