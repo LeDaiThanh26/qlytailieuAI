@@ -27,7 +27,6 @@ import com.example.qlytailieuAI.qlytailieuAI.mapper.CategoryMapper;
 import com.example.qlytailieuAI.qlytailieuAI.mapper.DocumentMapper;
 import com.example.qlytailieuAI.qlytailieuAI.repository.ActivityLogRepository;
 import com.example.qlytailieuAI.qlytailieuAI.repository.DocumentCategoryRepository;
-import com.example.qlytailieuAI.qlytailieuAI.repository.DocumentCommentRepository;
 import com.example.qlytailieuAI.qlytailieuAI.repository.DocumentRepository;
 import com.example.qlytailieuAI.qlytailieuAI.repository.DocumentReviewRepository;
 import com.example.qlytailieuAI.qlytailieuAI.repository.DocumentShareRepository;
@@ -62,7 +61,6 @@ public class DocumentService {
     DocumentShareRepository documentShareRepository;
     DocumentCategoryRepository documentCategoryRepository;
     DocumentStarRepository documentStarRepository;
-    DocumentCommentRepository documentCommentRepository;
     FolderRepository folderRepository;
     ActivityLogRepository activityLogRepository;
     DocumentReviewRepository documentReviewRepository;
@@ -421,7 +419,6 @@ public class DocumentService {
         documentShareRepository.deleteByDocumentId(documentId);
         documentCategoryRepository.deleteByDocumentId(documentId);
         documentStarRepository.deleteByDocumentId(documentId);
-        documentCommentRepository.deleteByDocumentId(documentId);
 
         // 2. Xóa các dữ liệu phụ thuộc phiên bản theo đúng thứ tự khóa ngoại (không nạp entity vào Session để tránh TransientObjectException)
         List<Integer> versionIds = documentVersionRepository.findIdsByDocumentId(documentId);

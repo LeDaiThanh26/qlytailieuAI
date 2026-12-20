@@ -2,17 +2,14 @@ package com.example.qlytailieuAI.qlytailieuAI.controller;
 
 import com.example.qlytailieuAI.qlytailieuAI.client.AiServiceClient;
 import com.example.qlytailieuAI.qlytailieuAI.dto.request.ApiResponse;
-import com.example.qlytailieuAI.qlytailieuAI.dto.request.DocumentCommentRequest;
 import com.example.qlytailieuAI.qlytailieuAI.dto.request.DocumentCreationRequest;
 import com.example.qlytailieuAI.qlytailieuAI.dto.request.DocumentUpdateRequest;
-import com.example.qlytailieuAI.qlytailieuAI.dto.response.DocumentCommentResponse;
 import com.example.qlytailieuAI.qlytailieuAI.dto.response.DocumentResponse;
 import com.example.qlytailieuAI.qlytailieuAI.dto.response.DocumentStarResponse;
 import com.example.qlytailieuAI.qlytailieuAI.dto.response.DocumentVersionResponse;
 import com.example.qlytailieuAI.qlytailieuAI.dto.response.DuplicateCheckResponse;
 import com.example.qlytailieuAI.qlytailieuAI.entity.DocumentVersion;
 import com.example.qlytailieuAI.qlytailieuAI.service.ActivityLogService;
-import com.example.qlytailieuAI.qlytailieuAI.service.DocumentCommentService;
 import com.example.qlytailieuAI.qlytailieuAI.service.DocumentService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -45,7 +42,6 @@ public class DocumentController {
     );
 
     DocumentService documentService;
-    DocumentCommentService documentCommentService;
     ActivityLogService activityLogService;
     AiServiceClient aiServiceClient;
 
@@ -71,36 +67,6 @@ public class DocumentController {
     ) {
         return ApiResponse.<DocumentStarResponse>builder()
                 .data(documentService.toggleStar(documentId))
-                .build();
-    }
-
-    @GetMapping("/{documentId}/comments")
-    public ApiResponse<List<DocumentCommentResponse>> getComments(
-            @PathVariable Integer documentId
-    ) {
-        return ApiResponse.<List<DocumentCommentResponse>>builder()
-                .data(documentCommentService.getComments(documentId))
-                .build();
-    }
-
-    @PostMapping("/{documentId}/comments")
-    public ApiResponse<DocumentCommentResponse> addComment(
-            @PathVariable Integer documentId,
-            @Valid @RequestBody DocumentCommentRequest request
-    ) {
-        return ApiResponse.<DocumentCommentResponse>builder()
-                .data(documentCommentService.addComment(documentId, request))
-                .build();
-    }
-
-    @DeleteMapping("/{documentId}/comments/{commentId}")
-    public ApiResponse<Void> deleteComment(
-            @PathVariable Integer documentId,
-            @PathVariable Integer commentId
-    ) {
-        documentCommentService.deleteComment(documentId, commentId);
-        return ApiResponse.<Void>builder()
-                .message("Đã xóa bình luận")
                 .build();
     }
 

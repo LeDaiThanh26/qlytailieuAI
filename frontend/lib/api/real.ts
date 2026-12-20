@@ -3,7 +3,7 @@ import type { Api, FileBlob, RagStreamCallbacks } from "./contract";
 import { mapBackendUser } from "./auth";
 import { mapBackendFolder, toFolderTree } from "./folders";
 import { ApiError, session } from "./session";
-import type { ActivityLog, AdminDashboardStats, AdminFeedbackItem, Category, Chunk, Conversation, CopilotAction, CrossSearchResult, DocumentComment, DocumentCompareResult, DocumentContent, DocumentItem, DocumentMindMapResult, DocumentQuery, DocumentSummary, DocumentVersion, DocumentVersionDiff, DuplicateCheckResult, Feedback, Message, MindMapNode, Notification, Page, ProcessingStatus, ProcessingTask, Review, ReviewStatus, SemanticHit, Share, SharePermission, SharedDocument, Source, UploadResult, User } from "../types";
+import type { ActivityLog, AdminDashboardStats, AdminFeedbackItem, Category, Chunk, Conversation, CopilotAction, CrossSearchResult, DocumentCompareResult, DocumentContent, DocumentItem, DocumentMindMapResult, DocumentQuery, DocumentSummary, DocumentVersion, DocumentVersionDiff, DuplicateCheckResult, Feedback, Message, MindMapNode, Notification, Page, ProcessingStatus, ProcessingTask, Review, ReviewStatus, SemanticHit, Share, SharePermission, SharedDocument, Source, UploadResult, User } from "../types";
 
 const rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/be_aifile/api/v1").replace(/\/$/, "");
 const BASE = rawBase.endsWith("/api/v1") ? rawBase : `${rawBase}/api/v1`;
@@ -964,39 +964,6 @@ export const realApi: Api = {
         starred: Boolean(raw?.starred),
       };
     },
-    comments: async (id) => {
-      const raw = await get<unknown>(`/documents/${id}/comments`);
-      const list = Array.isArray(raw) ? raw : [];
-      return list.map((c: any): DocumentComment => ({
-        id: String(c?.id ?? ""),
-        documentId: String(c?.documentId ?? id),
-        userId: String(c?.userId ?? ""),
-        userName: String(c?.userName ?? "Người dùng"),
-        userEmail: c?.userEmail ? String(c.userEmail) : undefined,
-        owner: Boolean(c?.owner),
-        content: String(c?.content ?? ""),
-        pageHint: typeof c?.pageHint === "number" ? c.pageHint : null,
-        createdAt: String(c?.createdAt ?? new Date().toISOString()),
-      }));
-    },
-    addComment: async (id, input) => {
-      const c = await post<Record<string, unknown>>(`/documents/${id}/comments`, {
-        content: input.content,
-        pageHint: input.pageHint ?? undefined,
-      });
-      return {
-        id: String(c?.id ?? ""),
-        documentId: String(c?.documentId ?? id),
-        userId: String(c?.userId ?? ""),
-        userName: String(c?.userName ?? "Người dùng"),
-        userEmail: c?.userEmail ? String(c.userEmail) : undefined,
-        owner: Boolean(c?.owner),
-        content: String(c?.content ?? input.content),
-        pageHint: typeof c?.pageHint === "number" ? c.pageHint : null,
-        createdAt: String(c?.createdAt ?? new Date().toISOString()),
-      };
-    },
-    deleteComment: (id, commentId) => del(`/documents/${id}/comments/${commentId}`),
   },
   categories: {
     list: async () => {

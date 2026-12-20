@@ -89,18 +89,6 @@ export interface DuplicateCheckResult {
   matchedUpdatedAt?: string;
 }
 
-export interface DocumentComment {
-  id: ID;
-  documentId: ID;
-  userId: ID;
-  userName: string;
-  userEmail?: string;
-  owner: boolean;
-  content: string;
-  pageHint?: number | null;
-  createdAt: string;
-}
-
 export interface DocumentVersion {
   id: ID;
   documentId: ID;
