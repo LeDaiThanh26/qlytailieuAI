@@ -750,57 +750,6 @@ export const mockApi: Api = {
         d.starred = !d.starred;
         return { documentId: d.id, starred: Boolean(d.starred) };
       }),
-    comments: (docId) =>
-      run(() => {
-        readableDoc(docId);
-        const key = `docai.mock.comments.${docId}`;
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : [];
-        } catch {
-          return [];
-        }
-      }),
-    addComment: (docId, input) =>
-      run(() => {
-        const d = readableDoc(docId);
-        const u = me();
-        const key = `docai.mock.comments.${docId}`;
-        const list = (() => {
-          try {
-            const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw) : [];
-          } catch {
-            return [];
-          }
-        })();
-        const item = {
-          id: id("cmt"),
-          documentId: d.id,
-          userId: u.id,
-          userName: u.fullName,
-          userEmail: u.email,
-          owner: d.ownerId === u.id,
-          content: input.content.trim(),
-          pageHint: input.pageHint ?? null,
-          createdAt: now(),
-        };
-        list.unshift(item);
-        try {
-          localStorage.setItem(key, JSON.stringify(list));
-        } catch {}
-        return item;
-      }),
-    deleteComment: (docId, commentId) =>
-      run(() => {
-        readableDoc(docId);
-        const key = `docai.mock.comments.${docId}`;
-        try {
-          const raw = localStorage.getItem(key);
-          const list = raw ? JSON.parse(raw) : [];
-          localStorage.setItem(key, JSON.stringify(list.filter((c: any) => c.id !== commentId)));
-        } catch {}
-      }),
   },
 
   categories: {

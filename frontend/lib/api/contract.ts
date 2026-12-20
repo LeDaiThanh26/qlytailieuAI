@@ -11,7 +11,6 @@ import type {
   CopilotResult,
   CopilotTurn,
   CrossSearchResult,
-  DocumentComment,
   DocumentContent,
   DocumentCompareResult,
   DocumentItem,
@@ -102,9 +101,6 @@ export interface Api {
     checkDuplicate(file: File): Promise<DuplicateCheckResult>;
     starred(): Promise<DocumentItem[]>;
     toggleStar(id: ID): Promise<{ documentId: ID; starred: boolean }>;
-    comments(id: ID): Promise<DocumentComment[]>;
-    addComment(id: ID, input: { content: string; pageHint?: number | null }): Promise<DocumentComment>;
-    deleteComment(id: ID, commentId: ID): Promise<void>;
   };
   categories: {
     list(): Promise<Category[]>;

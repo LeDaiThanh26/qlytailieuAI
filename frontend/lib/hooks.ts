@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // Bus sự kiện đơn giản để các màn hình tự tải lại sau khi có thay đổi dữ liệu.
-export type Topic = "documents" | "trash" | "folders" | "categories" | "shares" | "notifications" | "conversations" | "reviews" | "users" | "comments";
+export type Topic = "documents" | "trash" | "folders" | "categories" | "shares" | "notifications" | "conversations" | "reviews" | "users";
 const listeners = new Map<Topic, Set<() => void>>();
 
 export function emit(...topics: Topic[]) {

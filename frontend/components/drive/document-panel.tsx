@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { emit, useAsync } from "@/lib/hooks";
 import { cn, errMsg, folderPath, formatBytes, formatDate, isProcessing, saveBlob, timeAgo } from "@/lib/utils";
-import type { DocumentComment, DocumentItem, DocumentSummary } from "@/lib/types";
+import type { DocumentItem, DocumentSummary } from "@/lib/types";
 import { useAuth } from "../auth";
 import { Icon } from "../icons";
 import { Avatar, Badge, Button, EmptyState, ErrorBox, IconButton, Loading, Tabs, inputCls, useDialog, useToast } from "../ui";
@@ -13,7 +13,7 @@ import { useDriveUI } from "./drive-ui";
 import { FileIcon, ProcessingBadge, ReviewBadge, STEPS, STEP_LABEL, kindInfo } from "./file-bits";
 import { VersionDiffDialog } from "./version-diff-dialog";
 
-type Tab = "info" | "versions" | "ai" | "comments" | "reviews";
+type Tab = "info" | "versions" | "ai" | "reviews";
 
 export function DocumentPanel() {
   const ui = useDriveUI();
@@ -24,12 +24,6 @@ export function DocumentPanel() {
     setTab("info");
   }, [id]);
   const doc = useAsync(() => (id ? api.documents.get(id) : Promise.resolve(null)), [id], ["documents"], { enabled: !!id });
-  const comments = useAsync(
-    () => (id ? api.documents.comments(id) : Promise.resolve([])),
-    [id],
-    ["comments"],
-    { enabled: !!id && !!doc.data && doc.data.id === id },
-  );
   const d = doc.data && doc.data.id === id ? doc.data : null;
   const processing = !!d && isProcessing(d);
   const reloadDoc = doc.reload;
@@ -165,7 +159,6 @@ export function DocumentPanel() {
               { value: "info", label: "Chi tiết" },
               { value: "versions", label: "Phiên bản", count: d.currentVersionNumber },
               { value: "ai", label: "Nội dung AI" },
-              { value: "comments", label: "Thảo luận", count: comments.data?.length },
               { value: "reviews", label: "Kiểm duyệt" },
             ]}
           />
@@ -173,7 +166,6 @@ export function DocumentPanel() {
             {tab === "info" && <InfoTab d={d} owner={owner} isPendingReview={isReviewBlocked} />}
             {tab === "versions" && <VersionsTab d={d} owner={owner} isReviewBlocked={isReviewBlocked} />}
             {tab === "ai" && <AiTab d={d} owner={owner} isReviewBlocked={isReviewBlocked} />}
-            {tab === "comments" && <CommentsTab d={d} owner={owner} comments={comments} />}
             {tab === "reviews" && <ReviewsTab d={d} />}
           </div>
         </>
@@ -745,150 +737,5 @@ function ReviewsTab({ d }: { d: DocumentItem }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function CommentsTab({
-  d,
-  owner,
-  comments,
-}: {
-  d: DocumentItem;
-  owner: boolean;
-  comments: ReturnType<typeof useAsync<DocumentComment[]>>;
-}) {
-  const { user } = useAuth();
-  const ui = useDriveUI();
-  const toast = useToast();
-  const dialog = useDialog();
-  const [content, setContent] = useState("");
-  const [pageHint, setPageHint] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = content.trim();
-    if (!trimmed || submitting) return;
-    const parsedPage = pageHint.trim() ? Number.parseInt(pageHint.trim(), 10) : null;
-    if (parsedPage !== null && (!Number.isFinite(parsedPage) || parsedPage <= 0)) {
-      toast("Số trang không hợp lệ.", "error");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const created = await api.documents.addComment(d.id, { content: trimmed, pageHint: parsedPage });
-      comments.setData([...(comments.data ?? []), created]);
-      setContent("");
-      setPageHint("");
-      emit("comments");
-    } catch (err) {
-      toast(errMsg(err), "error");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function remove(c: DocumentComment) {
-    const ok = await dialog.confirm({
-      title: "Xóa bình luận",
-      message: "Bạn có chắc muốn xóa bình luận này không?",
-      confirmLabel: "Xóa",
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await api.documents.deleteComment(d.id, c.id);
-      comments.setData((comments.data ?? []).filter((x) => x.id !== c.id));
-      emit("comments");
-    } catch (err) {
-      toast(errMsg(err), "error");
-    }
-  }
-
-  return (
-    <div className="flex h-full flex-col">
-      <form onSubmit={submit} className="border-b border-slate-100 p-4">
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          rows={3}
-          maxLength={2000}
-          placeholder="Nhập ghi chú hoặc bình luận trao đổi về tài liệu này..."
-          className={cn(inputCls, "resize-none text-[13px]")}
-        />
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-slate-500">Trang:</span>
-            <input
-              type="number"
-              min={1}
-              value={pageHint}
-              onChange={(e) => setPageHint(e.target.value)}
-              placeholder="Tùy chọn"
-              className={cn(inputCls, "w-24 py-1 text-xs")}
-            />
-          </div>
-          <Button type="submit" size="sm" loading={submitting} disabled={!content.trim()}>
-            Gửi bình luận
-          </Button>
-        </div>
-      </form>
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {comments.loading && !comments.data ? (
-          <Loading />
-        ) : comments.error ? (
-          <ErrorBox error={comments.error} onRetry={comments.reload} />
-        ) : !comments.data?.length ? (
-          <EmptyState
-            icon="users"
-            title="Chưa có bình luận"
-            description="Ghi chú lại điểm cần lưu ý hoặc trao đổi cùng các thành viên được chia sẻ tài liệu."
-          />
-        ) : (
-          <ul className="space-y-3">
-            {comments.data.map((c) => {
-              const canDelete = user?.id === c.userId || owner || user?.role === "ADMIN";
-              return (
-                <li key={c.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Avatar name={c.userName} size={26} />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-[13px] font-semibold text-slate-800">{c.userName}</span>
-                          {c.owner && <Badge tone="blue">Chủ sở hữu</Badge>}
-                          <span className="text-[11px] text-slate-400">{timeAgo(c.createdAt)}</span>
-                        </div>
-                      </div>
-                    </div>
-                    {canDelete && (
-                      <IconButton
-                        icon="trash"
-                        label="Xóa bình luận"
-                        size={14}
-                        className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        onClick={() => void remove(c)}
-                      />
-                    )}
-                  </div>
-                  <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-700">{c.content}</p>
-                  {c.pageHint != null && (
-                    <button
-                      type="button"
-                      onClick={() => ui.preview(d, { page: c.pageHint! })}
-                      className="mt-2 inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 transition hover:bg-brand-100"
-                    >
-                      <Icon name="file" size={11} />
-                      Mở tại trang {c.pageHint}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </div>
   );
 }
