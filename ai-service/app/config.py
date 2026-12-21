@@ -28,3 +28,8 @@ GEMINI_API_KEY = GEMINI_API_KEYS[0] if GEMINI_API_KEYS else ""
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/app/uploads")
 PORT = int(os.getenv("PORT", "8000"))
 HOST = os.getenv("HOST", "0.0.0.0")
+
+# Qdrant (cơ sở dữ liệu vector). Để trống QDRANT_URL thì lưu vector ở RAM + file pickle như cũ.
+QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
+QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "doc_chunks").strip() or "doc_chunks"

@@ -24,6 +24,7 @@ Bốn dịch vụ chạy bằng `docker-compose.yml`:
 | backend | Spring Boot 3.5.6, Java 21, MapStruct, Lombok, JPA | `backend/` | 8080 |
 | ai-service | Python FastAPI, Gemini (`google-genai`) | `ai-service/` | 8000 |
 | mysql | MySQL 8.0, database `be_aifile` | (image) | 3307 (host) |
+| qdrant | Qdrant v1.12 (vector DB, lưu embedding chunk) | (image) | 6333 |
 
 Luồng chính: trình duyệt gọi backend (`http://localhost:8080/be_aifile/api/v1`), backend gọi ai-service qua `AI_SERVICE_BASE_URL`. File tải lên nằm ở volume `uploads_data` dùng chung giữa backend và ai-service.
 
