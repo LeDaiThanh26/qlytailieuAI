@@ -261,4 +261,13 @@ public class AiServiceClient {
         headers.setContentType(MediaType.APPLICATION_JSON);
         return headers;
     }
+
+    public void deleteDocumentVectors(Integer documentId) {
+        if (documentId == null) return;
+        try {
+            restTemplate.delete(baseUrl + "/ai/vectors/document/" + documentId);
+        } catch (RestClientException exception) {
+            log.warn("Không thể xóa vector Qdrant cho documentId={}: {}", documentId, exception.getMessage());
+        }
+    }
 }

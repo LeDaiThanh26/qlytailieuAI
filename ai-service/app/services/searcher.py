@@ -51,6 +51,7 @@ class SemanticSearcher:
         self._cache_path = os.path.join(UPLOAD_DIR or "/tmp", ".embedding_cache.pkl")
         self.vector_store = build_vector_store(self._cache_path)
         self._migrated = self.vector_store.backend != "qdrant"
+        self._migrate_once()
 
         if GEMINI_API_KEY:
             try:
@@ -162,6 +163,13 @@ class SemanticSearcher:
             )
             for c in candidates
         ]
+        bm25_scores = self._compute_bm25_scores(
+            content_folded=content_folded,
+            corrected_folded=corrected_folded,
+            expanded_terms=expanded_terms,
+            candidates=candidates,
+        )
+        keyword_scores = [max(lexical_scores[i], bm25_scores[i]) for i in range(len(candidates))]
 
         # 1. Tính toán vector embedding cho query (dùng thêm câu đã chuẩn hóa từ LLM)
         query_vector = None
@@ -193,7 +201,7 @@ class SemanticSearcher:
             try:
                 indexed = self.vector_store.existing_keys(keys)
                 if time.time() >= self._embed_cooldown_until:
-                    uncached = [(i, keys[i], lexical_scores[i]) for i in range(len(candidates)) if keys[i] not in indexed]
+                    uncached = [(i, keys[i], keyword_scores[i]) for i in range(len(candidates)) if keys[i] not in indexed]
                     uncached.sort(key=lambda x: (-x[2], x[0]))
                     self._embed_and_store(candidates, uncached[:self._MAX_EMBED_PER_CALL])
                 vector_scores = self.vector_store.similarities(query_vector, keys)
@@ -201,17 +209,40 @@ class SemanticSearcher:
                 logger.warning(f"Kho vector ({self.vector_store.backend}) lỗi: {e}. Dùng lexical cho lượt này.")
                 vector_scores = {}
 
-        # 3. Tính điểm cho từng chunk
+        # 3. Tính điểm Hybrid Search (Vector + BM25/Lexical) kết hợp Reciprocal Rank Fusion (RRF)
+        vec_ranks: Dict[int, int] = {}
+        kw_ranks: Dict[int, int] = {}
+        if vector_scores:
+            vec_order = sorted(
+                (i for i in range(len(candidates)) if (vector_scores.get(keys[i]) or 0.0) > 0.0),
+                key=lambda i: float(vector_scores.get(keys[i]) or 0.0),
+                reverse=True,
+            )
+            vec_ranks = {idx: rank for rank, idx in enumerate(vec_order, start=1)}
+            kw_order = sorted(
+                (i for i in range(len(candidates)) if keyword_scores[i] > 0.0),
+                key=lambda i: keyword_scores[i],
+                reverse=True,
+            )
+            kw_ranks = {idx: rank for rank, idx in enumerate(kw_order, start=1)}
+
+        rrf_k = 60.0
+        max_rrf = 2.0 / (rrf_k + 1.0)
         scored_results: List[AiSemanticSearchResult] = []
         for idx, c in enumerate(candidates):
             raw_vec_score = vector_scores.get(keys[idx])
             has_vec = raw_vec_score is not None
             vector_score = max(0.0, min(1.0, raw_vec_score)) if has_vec else 0.0
-            lexical_score = lexical_scores[idx]
+            lexical_score = keyword_scores[idx]
 
             if has_vec:
                 blended = 0.70 * vector_score + 0.30 * lexical_score
-                final_score = max(blended, lexical_score, vector_score * 0.92)
+                rrf_raw = (
+                    (1.0 / (rrf_k + vec_ranks[idx]) if idx in vec_ranks else 0.0)
+                    + (1.0 / (rrf_k + kw_ranks[idx]) if idx in kw_ranks else 0.0)
+                )
+                rrf_norm = rrf_raw / max_rrf
+                final_score = max(blended, rrf_norm, lexical_score, vector_score * 0.92)
             else:
                 final_score = lexical_score
 
@@ -260,6 +291,51 @@ class SemanticSearcher:
             if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
                 self._embed_cooldown_until = time.time() + 120
             logger.warning(f"Lỗi khi embed batch chunks: {e}. Sẽ dùng kết quả phân tích từ LLM & lexical.")
+
+    def _compute_bm25_scores(
+        self,
+        content_folded: List[str],
+        corrected_folded: List[str],
+        expanded_terms: List[str],
+        candidates: List[AiChunkCandidate],
+    ) -> List[float]:
+        """Tính điểm BM25 (rank-bm25) trên corpus các chunk ứng viên (chuẩn hóa về [0, 1])."""
+        if len(candidates) < 2:
+            return [0.0] * len(candidates)
+        try:
+            from rank_bm25 import BM25Okapi
+        except ImportError:
+            return [0.0] * len(candidates)
+
+        q_tokens: List[str] = []
+        seen_q: Set[str] = set()
+        for tok in list(content_folded) + list(corrected_folded):
+            if tok and tok not in seen_q:
+                seen_q.add(tok)
+                q_tokens.append(tok)
+        for term in expanded_terms:
+            for tok in self._tokenize(_strip_accents(term)):
+                if tok not in seen_q:
+                    seen_q.add(tok)
+                    q_tokens.append(tok)
+
+        if not q_tokens:
+            return [0.0] * len(candidates)
+
+        corpus = [
+            self._tokenize(_strip_accents(f"{c.documentTitle or ''} {c.content or ''}"))
+            for c in candidates
+        ]
+        if not any(corpus):
+            return [0.0] * len(candidates)
+
+        bm25 = BM25Okapi(corpus)
+        raw = [max(0.0, float(s)) for s in bm25.get_scores(q_tokens)]
+        max_s = max(raw, default=0.0)
+        if max_s <= 0.0:
+            return [0.0] * len(candidates)
+        # Chuẩn hóa kết hợp độ lớn tuyệt đối và thứ hạng tương đối trong tập ứng viên
+        return [round(min(0.95, (s / max_s) * (s / (s + 1.5))), 4) for s in raw]
 
     def _tokenize(self, text: str) -> List[str]:
         words = re.findall(r"\w+", text.replace("_", " ").lower())

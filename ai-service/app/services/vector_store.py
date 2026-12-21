@@ -79,6 +79,9 @@ class LocalVectorStore:
                 out[k] = float(np.dot(query_vector, vec))
         return out
 
+    def delete_by_document(self, document_id: int) -> None:
+        return None
+
     def count(self) -> int:
         return len(self._vectors)
 
@@ -102,7 +105,7 @@ class QdrantVectorStore:
             self._client = client
         else:
             self._client = QdrantClient(
-                url=url, api_key=api_key or None, timeout=30, check_compatibility=False
+                url=url, api_key=api_key or None, timeout=30
             )
 
     # ---- hạ tầng -------------------------------------------------
@@ -122,6 +125,10 @@ class QdrantVectorStore:
                 try:
                     self._client.create_payload_index(
                         self.collection, field_name="chunk_id",
+                        field_schema=models.PayloadSchemaType.INTEGER,
+                    )
+                    self._client.create_payload_index(
+                        self.collection, field_name="document_id",
                         field_schema=models.PayloadSchemaType.INTEGER,
                     )
                 except Exception as e:  # index chỉ để tăng tốc, thiếu cũng chạy được
@@ -214,6 +221,21 @@ class QdrantVectorStore:
         if not self._collection_exists():
             return 0
         return int(self._client.count(self.collection, exact=True).count)
+
+    def delete_by_document(self, document_id: int) -> None:
+        if not self._collection_exists():
+            return
+        from qdrant_client import models
+
+        self._client.delete(
+            self.collection,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(must=[
+                    models.FieldCondition(key="document_id", match=models.MatchValue(value=int(document_id)))
+                ])
+            ),
+            wait=True,
+        )
 
     def info(self) -> dict:
         return {"backend": self.backend, "collection": self.collection, "vectors": self.count()}

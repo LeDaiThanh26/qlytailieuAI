@@ -466,6 +466,9 @@ public class DocumentService {
                 log.warn("Failed to delete physical file '{}' for doc {}: {}", path, documentId, e.getMessage());
             }
         }
+
+        // 5. Dọn vector tương ứng trong Qdrant (best-effort)
+        aiServiceClient.deleteDocumentVectors(documentId);
     }
 
     // 6. Upload phiên bản mới

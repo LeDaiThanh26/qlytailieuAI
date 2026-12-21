@@ -23,6 +23,11 @@ def test_point_id_is_stable_uuid():
     assert point_id("1_abc") != point_id("2_abc")
 
 
+def test_qdrant_store_init_with_url_does_not_fail():
+    store = QdrantVectorStore(url="http://localhost:6333", collection="t")
+    assert store.backend == "qdrant"
+
+
 def test_empty_store_returns_nothing(qstore):
     assert qstore.existing_keys(["1_a"]) == set()
     assert qstore.similarities(unit(1, 0, 0), ["1_a"]) == {}
@@ -140,3 +145,29 @@ def test_search_degrades_to_lexical_when_store_fails(qstore):
     qstore.existing_keys = boom
     r = s.search("thử việc", chunks(), expand_with_llm=False)
     assert r and r[0].chunkId == 1  # vẫn tìm được bằng lexical
+
+
+def test_delete_by_document_removes_only_target_doc(qstore):
+    qstore.upsert([
+        ("1_a", 1, 10, unit(1, 0, 0)),
+        ("2_b", 2, 10, unit(0, 1, 0)),
+        ("3_c", 3, 20, unit(0, 0, 1)),
+    ])
+    assert qstore.count() == 3
+    qstore.delete_by_document(10)
+    assert qstore.count() == 1
+    assert qstore.existing_keys(["1_a", "2_b", "3_c"]) == {"3_c"}
+
+
+def test_bm25_and_hybrid_rrf_ranks_relevant_chunk():
+    qstore = QdrantVectorStore(collection="t_rrf", client=QdrantClient(":memory:"))
+    s = make_searcher(qstore)
+    docs = [
+        AiChunkCandidate(chunkId=1, documentId=1, documentTitle="A", content="Quy định thời gian thử việc tối đa 60 ngày"),
+        AiChunkCandidate(chunkId=2, documentId=2, documentTitle="B", content="Hướng dẫn mua sắm thiết bị văn phòng"),
+        AiChunkCandidate(chunkId=3, documentId=3, documentTitle="C", content="Biểu mẫu báo cáo tài chính quý"),
+    ]
+    bm25 = s._compute_bm25_scores(["thu", "viec"], ["thu", "viec"], [], docs)
+    assert bm25[0] > bm25[1] and bm25[0] > bm25[2]
+    res = s.search("thử việc", docs, expand_with_llm=False)
+    assert res and res[0].chunkId == 1

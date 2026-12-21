@@ -94,6 +94,16 @@ def health():
         "vectorStore": _vector_store_info(),
     }
 
+
+@app.delete("/ai/vectors/document/{document_id}")
+def delete_document_vectors(document_id: int):
+    try:
+        searcher.vector_store.delete_by_document(document_id)
+        return {"status": "ok", "documentId": document_id}
+    except Exception as e:
+        logger.warning(f"Lỗi xóa vector của documentId={document_id}: {e}")
+        return {"status": "error", "documentId": document_id, "detail": str(e)[:200]}
+
 @app.post("/ai/processing/process", response_model=AiProcessingResponse)
 def process_document(request: AiProcessingRequest):
     return process_document_service(request)
