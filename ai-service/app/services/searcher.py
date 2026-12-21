@@ -3,15 +3,14 @@ import hashlib
 import json
 import logging
 import os
-import pickle
 import re
-import threading
 import time
 import unicodedata
 from typing import List, Dict, Tuple, Set
 import numpy as np
 from app.config import GEMINI_API_KEY, UPLOAD_DIR
 from app.services.gemini_pool import get_gemini_pool
+from app.services.vector_store import build_vector_store, migrate_pickle_to_store
 from app.schemas import AiChunkCandidate, AiSemanticSearchResult
 
 logger = logging.getLogger(__name__)
@@ -31,7 +30,7 @@ class SemanticSearcher:
     Dịch vụ tìm kiếm ngữ nghĩa thông minh kết hợp LLM:
     1. LLM (gemini-3.5-flash-lite) phân tích ngữ nghĩa câu truy vấn: sửa lỗi chính tả, thêm dấu tiếng Việt,
        hiểu từ viết tắt & mở rộng từ đồng nghĩa Việt-Anh theo ngữ cảnh tài liệu.
-    2. Vector Cosine Similarity (gemini-embedding-001) + Embedding Cache lưu đĩa.
+    2. Vector Cosine Similarity (gemini-embedding-001), vector lưu ở Qdrant (hoặc RAM + pickle nếu chưa cấu hình).
     3. Khớp toàn từ, bỏ dấu và khớp gần đúng trên câu gốc lẫn các khái niệm LLM đã mở rộng.
     """
 
@@ -47,12 +46,11 @@ class SemanticSearcher:
 
     def __init__(self):
         self.gemini_client = None
-        self._cache_lock = threading.Lock()
-        self._embedding_cache: Dict[str, np.ndarray] = {}
         self._query_expansion_cache: Dict[str, Tuple[str, List[str]]] = {}
         self._embed_cooldown_until: float = 0.0
         self._cache_path = os.path.join(UPLOAD_DIR or "/tmp", ".embedding_cache.pkl")
-        self._load_cache()
+        self.vector_store = build_vector_store(self._cache_path)
+        self._migrated = self.vector_store.backend != "qdrant"
 
         if GEMINI_API_KEY:
             try:
@@ -62,27 +60,22 @@ class SemanticSearcher:
             except Exception as e:
                 logger.warning(f"SemanticSearcher: Không thể khởi tạo Gemini Client: {e}")
 
-    def _load_cache(self):
-        try:
-            if os.path.exists(self._cache_path):
-                with open(self._cache_path, "rb") as f:
-                    loaded = pickle.load(f)
-                if isinstance(loaded, dict):
-                    self._embedding_cache = loaded
-                    logger.info(f"SemanticSearcher: Đã nạp {len(loaded)} vector embedding từ cache.")
-        except Exception as e:
-            logger.warning(f"SemanticSearcher: Không thể nạp embedding cache: {e}")
+    @staticmethod
+    def _chunk_key(c: AiChunkCandidate) -> str:
+        digest = hashlib.md5(c.content.encode("utf-8")).hexdigest()[:12]
+        return f"{c.chunkId}_{digest}"
 
-    def _save_cache(self):
+    def _migrate_once(self):
+        """Lần tìm kiếm đầu tiên: chuyển cache pickle cũ sang Qdrant để không phải embed lại."""
+        if self._migrated:
+            return
         try:
-            with self._cache_lock:
-                os.makedirs(os.path.dirname(self._cache_path), exist_ok=True)
-                tmp_path = f"{self._cache_path}.tmp"
-                with open(tmp_path, "wb") as f:
-                    pickle.dump(dict(self._embedding_cache), f)
-                os.replace(tmp_path, self._cache_path)
+            self.vector_store.count()  # kiểm tra Qdrant đã sẵn sàng chưa
         except Exception as e:
-            logger.warning(f"SemanticSearcher: Không thể lưu embedding cache: {e}")
+            logger.warning("Qdrant chưa sẵn sàng, thử chuyển cache cũ lần sau: %s", e)
+            return
+        self._migrated = True
+        migrate_pickle_to_store(self._cache_path, self.vector_store)
 
     def _understand_query_with_llm(self, clean_query: str, doc_titles: List[str]) -> Tuple[str, List[str]]:
         """Dùng LLM hiểu ý định tìm kiếm: sửa chính tả/dấu tiếng Việt và sinh từ khóa đồng nghĩa Việt-Anh."""
@@ -192,56 +185,31 @@ class SemanticSearcher:
                 logger.warning(f"Lỗi khi embed query '{clean_query}': {e}. Sẽ dùng kết quả phân tích từ LLM & lexical.")
                 query_vector = None
 
-        # 2. Embed các chunks chưa có trong cache (giới hạn <= 75 chunks/lần để không vượt quota)
-        if query_vector is not None and time.time() >= self._embed_cooldown_until:
-            uncached: List[Tuple[int, str, float]] = []
-            for idx, c in enumerate(candidates):
-                content_digest = hashlib.md5(c.content.encode("utf-8")).hexdigest()[:12]
-                cache_key = f"{c.chunkId}_{content_digest}"
-                if cache_key not in self._embedding_cache:
-                    uncached.append((idx, cache_key, lexical_scores[idx]))
-
-            if uncached:
-                uncached.sort(key=lambda x: (-x[2], x[0]))
-                to_embed = uncached[:self._MAX_EMBED_PER_CALL]
-                try:
-                    batch_size = 50
-                    cache_updated = False
-                    for b_start in range(0, len(to_embed), batch_size):
-                        batch_items = to_embed[b_start:b_start + batch_size]
-                        b_texts = [candidates[idx].content[:2048] for idx, _, _ in batch_items]
-                        res_chunks = self.gemini_client.models.embed_content(
-                            model="gemini-embedding-001",
-                            contents=b_texts
-                        )
-                        for (_, c_key, _), emb_obj in zip(batch_items, res_chunks.embeddings):
-                            vec = np.array(emb_obj.values, dtype=np.float32)
-                            v_norm = np.linalg.norm(vec)
-                            if v_norm > 0:
-                                vec = vec / v_norm
-                            self._embedding_cache[c_key] = vec
-                            cache_updated = True
-                    if cache_updated:
-                        self._save_cache()
-                except Exception as e:
-                    if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                        self._embed_cooldown_until = time.time() + 120
-                    logger.warning(f"Lỗi khi embed batch chunks: {e}. Sẽ dùng kết quả phân tích từ LLM & lexical.")
+        # 2. Lấy độ tương đồng vector từ kho (Qdrant): embed bù các chunk chưa có (<= 75 chunk/lần để không vượt quota)
+        keys = [self._chunk_key(c) for c in candidates]
+        vector_scores: Dict[str, float] = {}
+        if query_vector is not None:
+            self._migrate_once()
+            try:
+                indexed = self.vector_store.existing_keys(keys)
+                if time.time() >= self._embed_cooldown_until:
+                    uncached = [(i, keys[i], lexical_scores[i]) for i in range(len(candidates)) if keys[i] not in indexed]
+                    uncached.sort(key=lambda x: (-x[2], x[0]))
+                    self._embed_and_store(candidates, uncached[:self._MAX_EMBED_PER_CALL])
+                vector_scores = self.vector_store.similarities(query_vector, keys)
+            except Exception as e:
+                logger.warning(f"Kho vector ({self.vector_store.backend}) lỗi: {e}. Dùng lexical cho lượt này.")
+                vector_scores = {}
 
         # 3. Tính điểm cho từng chunk
         scored_results: List[AiSemanticSearchResult] = []
         for idx, c in enumerate(candidates):
-            content_digest = hashlib.md5(c.content.encode("utf-8")).hexdigest()[:12]
-            cache_key = f"{c.chunkId}_{content_digest}"
-            vec = self._embedding_cache.get(cache_key)
-
-            vector_score = 0.0
-            if query_vector is not None and vec is not None:
-                vector_score = max(0.0, min(1.0, float(np.dot(query_vector, vec))))
-
+            raw_vec_score = vector_scores.get(keys[idx])
+            has_vec = raw_vec_score is not None
+            vector_score = max(0.0, min(1.0, raw_vec_score)) if has_vec else 0.0
             lexical_score = lexical_scores[idx]
 
-            if query_vector is not None and vec is not None:
+            if has_vec:
                 blended = 0.70 * vector_score + 0.30 * lexical_score
                 final_score = max(blended, lexical_score, vector_score * 0.92)
             else:
@@ -265,6 +233,33 @@ class SemanticSearcher:
         # 4. Sắp xếp kết quả giảm dần theo độ liên quan
         scored_results.sort(key=lambda r: r.score, reverse=True)
         return scored_results[:top_k]
+
+    def _embed_and_store(self, candidates: List[AiChunkCandidate], to_embed: List[Tuple[int, str, float]]):
+        """Embed theo lô (50 chunk/lần) rồi ghi vào kho vector. Gặp 429 thì tạm dừng embed 120 giây."""
+        if not to_embed:
+            return
+        batch_size = 50
+        try:
+            for b_start in range(0, len(to_embed), batch_size):
+                batch_items = to_embed[b_start:b_start + batch_size]
+                b_texts = [candidates[idx].content[:2048] for idx, _, _ in batch_items]
+                res_chunks = self.gemini_client.models.embed_content(
+                    model="gemini-embedding-001",
+                    contents=b_texts
+                )
+                new_items = []
+                for (idx, c_key, _), emb_obj in zip(batch_items, res_chunks.embeddings):
+                    vec = np.array(emb_obj.values, dtype=np.float32)
+                    v_norm = np.linalg.norm(vec)
+                    if v_norm > 0:
+                        vec = vec / v_norm
+                    c = candidates[idx]
+                    new_items.append((c_key, c.chunkId, c.documentId, vec))
+                self.vector_store.upsert(new_items)
+        except Exception as e:
+            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                self._embed_cooldown_until = time.time() + 120
+            logger.warning(f"Lỗi khi embed batch chunks: {e}. Sẽ dùng kết quả phân tích từ LLM & lexical.")
 
     def _tokenize(self, text: str) -> List[str]:
         words = re.findall(r"\w+", text.replace("_", " ").lower())

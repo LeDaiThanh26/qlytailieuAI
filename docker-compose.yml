@@ -23,6 +23,23 @@ services:
       retries: 5
 
   # ==========================================
+  # 1b. VECTOR DB: Qdrant (lưu embedding của các chunk)
+  # Giao diện quản trị: http://localhost:6333/dashboard
+  # ==========================================
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    container_name: docai-qdrant
+    restart: always
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    networks:
+      - docai-network
+
+  # ==========================================
   # 2. AI SERVICE: Python FastAPI
   # ==========================================
   ai-service:
@@ -38,9 +55,13 @@ services:
       - GEMINI_API_KEYS=${GEMINI_API_KEYS:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - UPLOAD_DIR=/app/uploads
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION=${QDRANT_COLLECTION:-doc_chunks}
       - TZ=Asia/Ho_Chi_Minh
     volumes:
       - uploads_data:/app/uploads
+    depends_on:
+      - qdrant
     networks:
       - docai-network
 
@@ -96,6 +117,7 @@ services:
 volumes:
   db_data:
   uploads_data:
+  qdrant_data:
 
 networks:
   docai-network:

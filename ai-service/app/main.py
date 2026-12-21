@@ -77,6 +77,13 @@ def root():
         "geminiKeys": len(GEMINI_API_KEYS),
     }
 
+def _vector_store_info():
+    try:
+        return searcher.vector_store.info()
+    except Exception as e:
+        return {"backend": getattr(searcher.vector_store, "backend", "unknown"), "error": str(e)[:200]}
+
+
 @app.get("/health")
 def health():
     pool = get_gemini_pool()
@@ -84,6 +91,7 @@ def health():
         "status": "UP",
         "geminiKeys": pool.key_count if pool else 0,
         "geminiPool": pool.status() if pool else [],
+        "vectorStore": _vector_store_info(),
     }
 
 @app.post("/ai/processing/process", response_model=AiProcessingResponse)
