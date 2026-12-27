@@ -28,6 +28,8 @@ Bốn dịch vụ chạy bằng `docker-compose.yml`:
 
 Luồng chính: trình duyệt gọi backend (`http://localhost:8080/be_aifile/api/v1`), backend gọi ai-service qua `AI_SERVICE_BASE_URL`. File tải lên nằm ở volume `uploads_data` dùng chung giữa backend và ai-service. Đặt `STORAGE_TYPE=cloudinary` (kèm `CLOUDINARY_*` trong `.env`) để lưu file lên Cloudinary; ai-service tự tải file về thư mục tạm khi cần đọc. File cũ chuyển lên bằng `python -m app.tools.migrate_uploads` trong container ai-service.
 
+Chạy trên tên miền riêng: đặt `PUBLIC_API_BASE_URL` (nhúng vào frontend lúc build), `CORS_ALLOWED_ORIGINS` và `CLOUDFLARE_TUNNEL_TOKEN` trong `.env`, rồi `docker compose --profile tunnel up -d --build`.
+
 ### Backend (`backend/src/main/java/com/example/qlytailieuAI/qlytailieuAI/`)
 
 Các lớp: `controller`, `service`, `repository`, `entity`, `dto/request`, `dto/response`, `mapper`, `configuration`, `client` (`AiServiceClient` gọi ai-service), `exception`.

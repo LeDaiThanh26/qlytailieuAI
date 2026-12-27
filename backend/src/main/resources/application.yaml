@@ -34,3 +34,6 @@ jwt:
 ai:
   service:
     base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
+cors:
+  # Các origin của frontend được phép gọi API (cách nhau bằng dấu phẩy)
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
