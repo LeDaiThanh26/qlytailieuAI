@@ -26,7 +26,7 @@ Bốn dịch vụ chạy bằng `docker-compose.yml`:
 | mysql | MySQL 8.0, database `be_aifile` | (image) | 3307 (host) |
 | qdrant | Qdrant v1.12 (vector DB, lưu embedding chunk) | (image) | 6333 |
 
-Luồng chính: trình duyệt gọi backend (`http://localhost:8080/be_aifile/api/v1`), backend gọi ai-service qua `AI_SERVICE_BASE_URL`. File tải lên nằm ở volume `uploads_data` dùng chung giữa backend và ai-service.
+Luồng chính: trình duyệt gọi backend (`http://localhost:8080/be_aifile/api/v1`), backend gọi ai-service qua `AI_SERVICE_BASE_URL`. File tải lên nằm ở volume `uploads_data` dùng chung giữa backend và ai-service. Đặt `STORAGE_TYPE=cloudinary` (kèm `CLOUDINARY_*` trong `.env`) để lưu file lên Cloudinary; ai-service tự tải file về thư mục tạm khi cần đọc. File cũ chuyển lên bằng `python -m app.tools.migrate_uploads` trong container ai-service.
 
 ### Backend (`backend/src/main/java/com/example/qlytailieuAI/qlytailieuAI/`)
 

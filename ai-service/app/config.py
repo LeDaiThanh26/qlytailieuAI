@@ -33,3 +33,10 @@ HOST = os.getenv("HOST", "0.0.0.0")
 QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "doc_chunks").strip() or "doc_chunks"
+
+# Nơi lưu file tải lên: "local" (thư mục UPLOAD_DIR, mặc định) hoặc "cloudinary".
+STORAGE_TYPE = os.getenv("STORAGE_TYPE", "local").strip().lower() or "local"
+CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "").strip()
+CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+CLOUDINARY_FOLDER = os.getenv("CLOUDINARY_FOLDER", "docai").strip()

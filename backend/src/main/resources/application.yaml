@@ -21,6 +21,14 @@ spring:
       max-request-size: 25MB
 file:
   upload-dir: ${FILE_UPLOAD_DIR:./uploads}
+storage:
+  # local = lưu vào thư mục upload-dir (mặc định); cloudinary = lưu lên Cloudinary
+  type: ${STORAGE_TYPE:local}
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
+  folder: ${CLOUDINARY_FOLDER:docai}
 jwt:
   # Khoá ký JWT lấy từ biến môi trường, dài tối thiểu 64 ký tự (HS512). Không ghi cứng vào repo.
   signerkey: ${JWT_SIGNER_KEY}
