@@ -11,8 +11,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Biến môi trường lúc build (để client gọi backend qua port host của máy)
+# Có thể ghi đè bằng --build-arg (docker-compose truyền qua PUBLIC_API_BASE_URL trong .env)
+ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/be_aifile/api/v1
 ENV NEXT_PUBLIC_API_MODE=real
-ENV NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/be_aifile/api/v1
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 
 RUN npm run build
 

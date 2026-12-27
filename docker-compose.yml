@@ -88,6 +88,7 @@ services:
       AI_SERVICE_BASE_URL: http://ai-service:8000
       JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
       FILE_UPLOAD_DIR: /app/uploads
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
@@ -111,15 +112,33 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:8080/be_aifile/api/v1}
     container_name: docai-frontend
     restart: always
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_MODE: real
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/be_aifile/api/v1
       TZ: Asia/Ho_Chi_Minh
     depends_on:
+      - backend
+    networks:
+      - docai-network
+
+  # ==========================================
+  # 5. CLOUDFLARE TUNNEL (tuỳ chọn): đưa app ra Internet bằng tên miền riêng
+  #    Chỉ chạy khi dùng:  docker compose --profile tunnel up -d
+  # ==========================================
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: docai-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - frontend
       - backend
     networks:
       - docai-network
