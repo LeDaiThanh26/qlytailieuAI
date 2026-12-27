@@ -8,7 +8,6 @@ import tempfile
 from fastapi import HTTPException
 from fastapi.responses import Response
 
-from app.config import UPLOAD_DIR
 from app.extractors import DocumentParser
 from app.schemas import AiProcessingRequest, AiProcessingResponse, AiPreviewRequest
 from app.services import TextChunker
@@ -82,7 +81,7 @@ def convert_preview_pdf(request: AiPreviewRequest):
 
     stat = os.stat(resolved_path)
     cache_key = hashlib.md5(f"{resolved_path}:{stat.st_mtime_ns}:{stat.st_size}".encode("utf-8")).hexdigest()
-    cache_dir = os.path.join(UPLOAD_DIR or "/tmp", ".preview_cache")
+    cache_dir = os.path.join(tempfile.gettempdir(), "docai_preview_cache")
     os.makedirs(cache_dir, exist_ok=True)
     cached_pdf = os.path.join(cache_dir, f"{cache_key}.pdf")
 

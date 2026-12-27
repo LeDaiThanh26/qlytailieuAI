@@ -4,11 +4,12 @@ import json
 import logging
 import os
 import re
+import tempfile
 import time
 import unicodedata
 from typing import List, Dict, Tuple, Set
 import numpy as np
-from app.config import GEMINI_API_KEY, UPLOAD_DIR
+from app.config import GEMINI_API_KEY
 from app.services.gemini_pool import get_gemini_pool
 from app.services.vector_store import build_vector_store, migrate_pickle_to_store
 from app.schemas import AiChunkCandidate, AiSemanticSearchResult
@@ -48,7 +49,7 @@ class SemanticSearcher:
         self.gemini_client = None
         self._query_expansion_cache: Dict[str, Tuple[str, List[str]]] = {}
         self._embed_cooldown_until: float = 0.0
-        self._cache_path = os.path.join(UPLOAD_DIR or "/tmp", ".embedding_cache.pkl")
+        self._cache_path = os.path.join(tempfile.gettempdir(), ".embedding_cache.pkl")
         self.vector_store = build_vector_store(self._cache_path)
         self._migrated = self.vector_store.backend != "qdrant"
         self._migrate_once()

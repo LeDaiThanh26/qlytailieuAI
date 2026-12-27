@@ -17,9 +17,6 @@ WORKDIR /app
 # Cài đặt curl để kiểm tra healthcheck (nếu cần)
 RUN apk add --no-cache curl
 
-# Tạo thư mục uploads trong container
-RUN mkdir -p /app/uploads
-
 # Copy file jar từ build stage sang
 COPY --from=builder /build/target/*.jar app.jar
 

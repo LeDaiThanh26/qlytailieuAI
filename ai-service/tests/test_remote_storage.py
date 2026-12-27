@@ -12,7 +12,6 @@ from app.services import remote_storage
 
 @pytest.fixture
 def cloud(monkeypatch, tmp_path):
-    monkeypatch.setattr(config, "STORAGE_TYPE", "cloudinary")
     monkeypatch.setattr(config, "CLOUDINARY_CLOUD_NAME", "democloud")
     monkeypatch.setattr(config, "CLOUDINARY_API_KEY", "123456")
     monkeypatch.setattr(config, "CLOUDINARY_API_SECRET", "s3cr3tvalue")
@@ -35,8 +34,8 @@ def test_download_url_matches_official_sdk(cloud):
     )
 
 
-def test_disabled_by_default(monkeypatch):
-    monkeypatch.setattr(config, "STORAGE_TYPE", "local")
+def test_disabled_when_missing_credentials(monkeypatch):
+    monkeypatch.setattr(config, "CLOUDINARY_CLOUD_NAME", "")
     assert remote_storage.enabled() is False
 
 
@@ -72,8 +71,7 @@ def test_fetch_downloads_once_then_uses_cache(cloud, monkeypatch):
         server.shutdown()
 
 
-def test_resolve_path_falls_back_to_cloudinary(cloud, monkeypatch, tmp_path):
-    monkeypatch.setattr("app.extractors.document_parser.UPLOAD_DIR", str(tmp_path / "none"))
+def test_resolve_path_falls_back_to_cloudinary(cloud, monkeypatch):
     called = []
     monkeypatch.setattr(remote_storage, "fetch", lambda name: called.append(name) or "/tmp/x/" + name)
     assert DocumentParser.resolve_path("zzz-not-local.docx") == "/tmp/x/zzz-not-local.docx"

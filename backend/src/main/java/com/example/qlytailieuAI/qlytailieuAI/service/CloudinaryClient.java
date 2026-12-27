@@ -67,8 +67,11 @@ public class CloudinaryClient {
         }
     }
 
-    private Map<String, String> signedParams(String filename) {
+    private Map<String, String> signedParams(String filename, boolean includeAssetFolder) {
         Map<String, String> params = new TreeMap<>();
+        if (includeAssetFolder && !folder.isEmpty()) {
+            params.put("asset_folder", folder);
+        }
         params.put("public_id", publicId(filename));
         params.put("timestamp", String.valueOf(System.currentTimeMillis() / 1000));
         params.put("type", "authenticated");
@@ -93,7 +96,7 @@ public class CloudinaryClient {
     public void upload(byte[] data, String filename) throws IOException {
         String boundary = UUID.randomUUID().toString().replace("-", "");
         ByteArrayOutputStream body = new ByteArrayOutputStream(data.length + 1024);
-        for (Map.Entry<String, String> e : signedParams(filename).entrySet()) {
+        for (Map.Entry<String, String> e : signedParams(filename, true).entrySet()) {
             body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + e.getKey()
                     + "\"\r\n\r\n" + e.getValue() + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
@@ -118,7 +121,7 @@ public class CloudinaryClient {
     /** Tải nội dung file; ném {@link NoSuchFileException} nếu không có trên Cloudinary. */
     public byte[] download(String filename) throws IOException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(
-                        apiBase + "/" + cloudName + "/raw/download?" + form(signedParams(filename))))
+                        apiBase + "/" + cloudName + "/raw/download?" + form(signedParams(filename, false))))
                 .timeout(Duration.ofSeconds(120))
                 .GET()
                 .build();
@@ -136,7 +139,7 @@ public class CloudinaryClient {
         HttpRequest request = HttpRequest.newBuilder(URI.create(apiBase + "/" + cloudName + "/raw/destroy"))
                 .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form(signedParams(filename))))
+                .POST(HttpRequest.BodyPublishers.ofString(form(signedParams(filename, false))))
                 .build();
         HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {

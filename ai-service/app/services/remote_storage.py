@@ -21,8 +21,7 @@ CACHE_TTL_SECONDS = 24 * 3600
 
 def enabled() -> bool:
     return (
-        config.STORAGE_TYPE == "cloudinary"
-        and bool(config.CLOUDINARY_CLOUD_NAME)
+        bool(config.CLOUDINARY_CLOUD_NAME)
         and bool(config.CLOUDINARY_API_KEY)
         and bool(config.CLOUDINARY_API_SECRET)
     )
@@ -95,11 +94,14 @@ def fetch(filename: str) -> str:
 
 def upload(local_path: str, filename: str) -> None:
     """Đẩy một file cục bộ lên Cloudinary với public_id = <folder>/<filename>."""
+    folder = config.CLOUDINARY_FOLDER.strip("/")
     params = {
         "public_id": public_id(filename),
         "timestamp": str(int(time.time())),
         "type": "authenticated",
     }
+    if folder:
+        params["asset_folder"] = folder
     fields = {**params, "api_key": config.CLOUDINARY_API_KEY, "signature": sign(params, config.CLOUDINARY_API_SECRET)}
     boundary = uuid.uuid4().hex
     body = bytearray()

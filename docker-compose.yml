@@ -54,17 +54,13 @@ services:
       # Nhiều key (khác project) cách nhau bằng dấu phẩy; vẫn nhận GEMINI_API_KEY (một key) như cũ
       - GEMINI_API_KEYS=${GEMINI_API_KEYS:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - UPLOAD_DIR=/app/uploads
       - QDRANT_URL=http://qdrant:6333
       - QDRANT_COLLECTION=${QDRANT_COLLECTION:-doc_chunks}
-      - STORAGE_TYPE=${STORAGE_TYPE:-local}
       - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
       - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
       - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
       - CLOUDINARY_FOLDER=${CLOUDINARY_FOLDER:-docai}
       - TZ=Asia/Ho_Chi_Minh
-    volumes:
-      - uploads_data:/app/uploads
     depends_on:
       - qdrant
     networks:
@@ -87,15 +83,11 @@ services:
       DBMS_PASSWORD: ${DB_PASSWORD:-123456}
       AI_SERVICE_BASE_URL: http://ai-service:8000
       JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
-      FILE_UPLOAD_DIR: /app/uploads
-      STORAGE_TYPE: ${STORAGE_TYPE:-local}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-docai}
       TZ: Asia/Ho_Chi_Minh
-    volumes:
-      - uploads_data:/app/uploads
     depends_on:
       mysql:
         condition: service_healthy
@@ -126,7 +118,6 @@ services:
 
 volumes:
   db_data:
-  uploads_data:
   qdrant_data:
 
 networks:

@@ -25,7 +25,6 @@ def _load_gemini_keys() -> list[str]:
 GEMINI_API_KEYS = _load_gemini_keys()
 # Giữ tên cũ để các kiểm tra `if GEMINI_API_KEY:` hiện có vẫn chạy đúng
 GEMINI_API_KEY = GEMINI_API_KEYS[0] if GEMINI_API_KEYS else ""
-UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/app/uploads")
 PORT = int(os.getenv("PORT", "8000"))
 HOST = os.getenv("HOST", "0.0.0.0")
 
@@ -34,8 +33,7 @@ QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "doc_chunks").strip() or "doc_chunks"
 
-# Nơi lưu file tải lên: "local" (thư mục UPLOAD_DIR, mặc định) hoặc "cloudinary".
-STORAGE_TYPE = os.getenv("STORAGE_TYPE", "local").strip().lower() or "local"
+# Cấu hình lưu trữ file trên Cloudinary.
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
 CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "").strip()
 CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "").strip()
