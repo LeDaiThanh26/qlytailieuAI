@@ -57,6 +57,11 @@ services:
       - UPLOAD_DIR=/app/uploads
       - QDRANT_URL=http://qdrant:6333
       - QDRANT_COLLECTION=${QDRANT_COLLECTION:-doc_chunks}
+      - STORAGE_TYPE=${STORAGE_TYPE:-local}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
+      - CLOUDINARY_FOLDER=${CLOUDINARY_FOLDER:-docai}
       - TZ=Asia/Ho_Chi_Minh
     volumes:
       - uploads_data:/app/uploads
@@ -83,6 +88,11 @@ services:
       AI_SERVICE_BASE_URL: http://ai-service:8000
       JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
       FILE_UPLOAD_DIR: /app/uploads
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-docai}
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - uploads_data:/app/uploads

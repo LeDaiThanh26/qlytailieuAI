@@ -4,6 +4,7 @@ import ntpath
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.config import UPLOAD_DIR, GEMINI_API_KEY
+from app.services import remote_storage
 
 logger = logging.getLogger(__name__)
 
@@ -311,6 +312,13 @@ class DocumentParser:
         for candidate in relative_candidates:
             if os.path.exists(candidate):
                 return os.path.abspath(candidate)
+
+        # 4. Không có trên đĩa: nếu bật Cloudinary thì tải file về thư mục tạm
+        if remote_storage.enabled():
+            try:
+                return remote_storage.fetch(filename)
+            except FileNotFoundError:
+                pass
 
         raise FileNotFoundError(
             f"Không tìm thấy file tài liệu tại '{storage_path}' hoặc trong thư mục uploads '{UPLOAD_DIR}' (filename='{filename}')"
