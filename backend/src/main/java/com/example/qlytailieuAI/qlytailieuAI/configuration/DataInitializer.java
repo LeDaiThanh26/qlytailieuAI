@@ -65,10 +65,13 @@ public class DataInitializer implements ApplicationRunner {
                 log.info("[INIT] Đã gán quyền ADMIN cho tài khoản tồn tại: {}", defaultAdminEmail);
             }
         } else if (!userRepository.existsByRole_NameIgnoreCase(PredefinedRole.ADMIN_ROLE)) {
+            String envAdminPassword = System.getenv("ADMIN_INITIAL_PASSWORD");
+            boolean customAdminPassword = envAdminPassword != null && !envAdminPassword.isBlank();
+            String adminPassword = customAdminPassword ? envAdminPassword : "admin123";
             User defaultAdmin = User.builder()
                     .email(defaultAdminEmail)
                     .fullName("Quản trị viên")
-                    .password(passwordEncoder.encode("admin123"))
+                    .password(passwordEncoder.encode(adminPassword))
                     .role(adminRole)
                     .status("ACTIVE")
                     .createdAt(LocalDateTime.now())
@@ -80,7 +83,11 @@ public class DataInitializer implements ApplicationRunner {
             log.info("=================================================================");
             log.info("[INIT] ĐÃ KHỞI TẠO TÀI KHOẢN ADMIN MẶC ĐỊNH THÀNH CÔNG:");
             log.info("       - Email:    {}", defaultAdminEmail);
-            log.info("       - Mật khẩu: admin123");
+            if (customAdminPassword) {
+                log.info("       - Mật khẩu: lấy từ biến môi trường ADMIN_INITIAL_PASSWORD");
+            } else {
+                log.warn("       - Mật khẩu: admin123 (MẶC ĐỊNH, hãy đổi ngay hoặc đặt ADMIN_INITIAL_PASSWORD)");
+            }
             log.info("       - Vai trò:  ADMIN");
             log.info("=================================================================");
         }

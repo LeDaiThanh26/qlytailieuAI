@@ -10,9 +10,13 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Biến môi trường lúc build (để client gọi backend qua port host của máy)
-ENV NEXT_PUBLIC_API_MODE=real
-ENV NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/be_aifile/api/v1
+# Biến NEXT_PUBLIC_* được nhúng vào mã JavaScript LÚC BUILD nên phải truyền bằng build-arg.
+# Mặc định gọi backend ở cổng 8080 của máy (chạy docker compose cục bộ).
+# Production dùng reverse proxy cùng một địa chỉ: --build-arg NEXT_PUBLIC_API_BASE_URL=/be_aifile/api/v1
+ARG NEXT_PUBLIC_API_MODE=real
+ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/be_aifile/api/v1
+ENV NEXT_PUBLIC_API_MODE=$NEXT_PUBLIC_API_MODE
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 
 RUN npm run build
 

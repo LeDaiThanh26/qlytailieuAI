@@ -11,10 +11,10 @@ spring:
     password: ${DBMS_PASSWORD:***}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:update}
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
   servlet:
     multipart:
       max-file-size: 20MB

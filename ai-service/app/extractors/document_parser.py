@@ -284,9 +284,16 @@ class DocumentParser:
         """
         Tìm kiếm file linh hoạt cho cả môi trường Docker lẫn máy cục bộ (Windows/Linux)
         """
-        # 1. Thử đường dẫn trực tiếp
+        # 1. Thử đường dẫn trực tiếp. Khi RESTRICT_FILE_PATHS=1 (môi trường production) chỉ chấp nhận
+        #    đường dẫn nằm trong UPLOAD_DIR để không thể đọc file tuỳ ý trên máy chủ.
         if os.path.exists(storage_path):
-            return storage_path
+            if os.getenv("RESTRICT_FILE_PATHS", "0").strip() != "1":
+                return storage_path
+            real_path = os.path.realpath(storage_path)
+            root = os.path.realpath(UPLOAD_DIR)
+            if real_path == root or real_path.startswith(root + os.sep):
+                return storage_path
+            logger.warning(f"Từ chối đường dẫn nằm ngoài thư mục uploads: '{storage_path}'")
 
         # Lấy filename từ path (hỗ trợ cả Windows path trên Linux)
         # ntpath.basename xử lý đúng cả "C:\uploads\file.docx" lẫn "/app/uploads/file.docx"

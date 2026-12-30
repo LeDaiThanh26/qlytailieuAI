@@ -1,0 +1,139 @@
+# Triển khai production/demo: chỉ Caddy mở cổng ra ngoài, mọi dịch vụ khác nằm trong mạng nội bộ.
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: docai
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - docai-network
+    logging: *default-logging
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Hãy đặt DB_ROOT_PASSWORD trong file .env}
+      MYSQL_DATABASE: be_aifile
+      MYSQL_USER: docai
+      MYSQL_PASSWORD: ${DB_APP_PASSWORD:?Hãy đặt DB_APP_PASSWORD trong file .env}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - docai-network
+    logging: *default-logging
+
+  ai-service:
+    build:
+      context: ./ai-service
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      UPLOAD_DIR: /app/uploads
+      RESTRICT_FILE_PATHS: "1"
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    networks:
+      - docai-network
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DBMS_CONNECTION: jdbc:mysql://mysql:3306/be_aifile?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      DBMS_USERNAME: docai
+      DBMS_PASSWORD: ${DB_APP_PASSWORD:?Hãy đặt DB_APP_PASSWORD trong file .env}
+      AI_SERVICE_BASE_URL: http://ai-service:8000
+      JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?Hãy đặt ADMIN_INITIAL_PASSWORD trong file .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      FILE_UPLOAD_DIR: /app/uploads
+      JPA_SHOW_SQL: "false"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0"
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      # Chỉ cần backend trả lời HTTP (kể cả 401/404) là đã chạy
+      test:
+        - CMD-SHELL
+        - 'curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/be_aifile/api/v1/error | grep -qE "^[1-5][0-9][0-9]$$"'
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    networks:
+      - docai-network
+    logging: *default-logging
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_MODE: real
+        # Địa chỉ tương đối: trình duyệt gọi API qua cùng tên miền với giao diện (Caddy chuyển tiếp)
+        NEXT_PUBLIC_API_BASE_URL: /be_aifile/api/v1
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    networks:
+      - docai-network
+    logging: *default-logging
+
+volumes:
+  db_data:
+  uploads_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  docai-network:
+    driver: bridge

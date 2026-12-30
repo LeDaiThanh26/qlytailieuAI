@@ -1,5 +1,6 @@
 package com.example.qlytailieuAI.qlytailieuAI.configuration;
 
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -65,7 +66,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
+        // Danh sách origin được phép lấy từ biến môi trường CORS_ALLOWED_ORIGINS (cách nhau bằng dấu phẩy)
+        String originsEnv = System.getenv().getOrDefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000");
+        configuration.setAllowedOrigins(
+                Arrays.stream(originsEnv.split(",")).map(String::trim).filter(o -> !o.isEmpty()).toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Cache-Control"));
         configuration.setExposedHeaders(List.of("Content-Disposition", "Authorization"));

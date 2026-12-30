@@ -1,0 +1,37 @@
+# Reverse proxy duy nhất đứng trước hệ thống.
+#   SITE_ADDRESS=:80                  -> chạy HTTP thuần (dùng IP hoặc đưa ra tunnel)
+#   SITE_ADDRESS=ten-mien.example.com -> Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt)
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Backend cho phép tệp tối đa 20MB (multipart 25MB)
+	request_body {
+		max_size 30MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API: chuyển cho backend. Bỏ header Origin vì trình duyệt đã cùng nguồn gốc với giao diện,
+	# tránh việc backend (thấy http nội bộ) coi nhầm là yêu cầu CORS.
+	@api path /be_aifile/api/v1/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			header_up -Origin
+			# Tắt đệm để câu trả lời RAG dạng luồng (SSE) hiện ra từng phần
+			flush_interval -1
+			transport http {
+				response_header_timeout 300s
+				read_timeout 300s
+			}
+		}
+	}
+
+	# Còn lại: giao diện Next.js
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
