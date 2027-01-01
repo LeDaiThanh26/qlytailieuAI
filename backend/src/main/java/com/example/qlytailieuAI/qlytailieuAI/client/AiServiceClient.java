@@ -78,7 +78,11 @@ public class AiServiceClient {
                     AiSemanticSearchResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -90,7 +94,11 @@ public class AiServiceClient {
                     AiRagResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -102,7 +110,11 @@ public class AiServiceClient {
                     AiProcessingResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -114,7 +126,11 @@ public class AiServiceClient {
                     byte[].class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -126,7 +142,11 @@ public class AiServiceClient {
                     AiSummaryResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -138,7 +158,11 @@ public class AiServiceClient {
                     AiCompareResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -150,7 +174,11 @@ public class AiServiceClient {
                     AiVersionDiffResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -162,7 +190,11 @@ public class AiServiceClient {
                     AiCopilotResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -174,7 +206,11 @@ public class AiServiceClient {
                     AiKnowledgeGraphResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -186,7 +222,11 @@ public class AiServiceClient {
                     AiMindMapResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 
@@ -198,7 +238,11 @@ public class AiServiceClient {
                     AiCrossSearchResponse.class
             );
         } catch (RestClientException exception) {
-            throw new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE);
+            log.error("AI processDocument failed: {}", exception.getMessage());
+            throw new AppException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    "Dịch vụ AI không phản hồi hoặc quá thời gian xử lý: " + exception.getMessage()
+            );
         }
     }
 

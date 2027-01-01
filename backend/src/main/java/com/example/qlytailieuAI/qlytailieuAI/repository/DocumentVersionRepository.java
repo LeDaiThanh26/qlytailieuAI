@@ -31,6 +31,9 @@ public interface DocumentVersionRepository
     @Query("SELECT dv.storagePath FROM DocumentVersion dv WHERE dv.document.id = :documentId")
     List<String> findStoragePathsByDocumentId(@Param("documentId") Integer documentId);
 
+    @Query("SELECT dv.document.id FROM DocumentVersion dv WHERE dv.id = :versionId")
+    Optional<Integer> findDocumentIdById(@Param("versionId") Integer versionId);
+
     Optional<DocumentVersion> findByDocument_IdAndIsCurrentTrue(
             Integer documentId
     );

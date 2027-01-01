@@ -125,8 +125,11 @@ public class ProcessingWorker {
                     taskId, ctx.documentId);
 
         } catch (Exception ex) {
-            log.error("[ProcessingWorker] Xử lý thất bại taskId={}: {}", taskId, ex.getMessage(), ex);
-            markFailed(taskId, ex.getMessage());
+            String detail = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                    ? ex.getMessage()
+                    : ex.getClass().getSimpleName();
+            log.error("[ProcessingWorker] Xử lý thất bại taskId={}: {}", taskId, detail, ex);
+            markFailed(taskId, detail);
         }
     }
 
@@ -197,12 +200,17 @@ public class ProcessingWorker {
             task.setFinishedAt(now);
             processingTaskRepository.save(task);
 
-            if (task.getDocumentVersion() != null && task.getDocumentVersion().getDocument() != null) {
-                Document doc = documentRepository.findById(task.getDocumentVersion().getDocument().getId()).orElse(null);
-                if (doc != null && ("UPLOADED".equalsIgnoreCase(doc.getStatus()) || "PROCESSING".equalsIgnoreCase(doc.getStatus()))) {
-                    doc.setStatus("FAILED");
-                    doc.setUpdatedAt(now);
-                    documentRepository.save(doc);
+            if (task.getDocumentVersion() != null) {
+                Integer docId = documentVersionRepository
+                        .findDocumentIdById(task.getDocumentVersion().getId())
+                        .orElse(null);
+                if (docId != null) {
+                    Document doc = documentRepository.findById(docId).orElse(null);
+                    if (doc != null && ("UPLOADED".equalsIgnoreCase(doc.getStatus()) || "PROCESSING".equalsIgnoreCase(doc.getStatus()))) {
+                        doc.setStatus("FAILED");
+                        doc.setUpdatedAt(now);
+                        documentRepository.save(doc);
+                    }
                 }
             }
         });
