@@ -44,7 +44,7 @@ services:
     dockerContext: ./backend
     envVars:
       - key: JAVA_TOOL_OPTIONS
-        value: "-Xmx240m -Xms128m -XX:MaxMetaspaceSize=120m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -Xss256k"
+        value: "-Xmx200m -Xms96m -XX:MaxMetaspaceSize=110m -XX:ReservedCodeCacheSize=32m -XX:+UseSerialGC -Xss256k"
       - key: DB_POOL_SIZE
         value: "3"
       - key: DBMS_CONNECTION
@@ -56,10 +56,7 @@ services:
       - key: JWT_SIGNER_KEY
         sync: false
       - key: AI_SERVICE_BASE_URL
-        fromService:
-          type: web
-          name: docai-ai-service
-          property: hostport
+        value: https://docai-ai-service.onrender.com
       - key: STORAGE_TYPE
         value: cloudinary
       - key: CLOUDINARY_CLOUD_NAME

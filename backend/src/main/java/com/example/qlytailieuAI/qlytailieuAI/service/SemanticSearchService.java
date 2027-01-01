@@ -80,9 +80,9 @@ public class SemanticSearchService {
             return List.of();
         }
 
-        // Bước 3: Lấy các đoạn văn bản (Text Chunks) của phiên bản hiện hành thuộc các tài liệu được phép
-        List<TextChunk> activeChunks = textChunkRepository
-                .findActiveChunksByDocumentIds(new ArrayList<>(allowedIds));
+        // Bước 3: Lấy các đoạn văn bản (Text Chunks) dạng projection nhẹ (không nạp fullText ExtractedContent)
+        List<TextChunkRepository.ActiveChunkProjection> activeChunks = textChunkRepository
+                .findActiveChunkProjectionsByDocumentIds(new ArrayList<>(allowedIds));
 
         if (activeChunks.isEmpty()) {
             log.info("Không tìm thấy chunk nào thuộc {} tài liệu được phép", allowedIds.size());
@@ -90,22 +90,20 @@ public class SemanticSearchService {
         }
 
         Map<Integer, String> titleMap = new HashMap<>();
-        List<AiChunkCandidate> chunkCandidates = new ArrayList<>();
+        List<AiChunkCandidate> chunkCandidates = new ArrayList<>(activeChunks.size());
 
-        for (TextChunk tc : activeChunks) {
-            var doc = tc.getExtractedContent().getDocumentVersion().getDocument();
-            var ver = tc.getExtractedContent().getDocumentVersion();
-            var loc = ChunkLocationHelper.resolveLocation(tc);
-            titleMap.put(doc.getId(), doc.getTitle());
+        for (var tc : activeChunks) {
+            titleMap.putIfAbsent(tc.getDocumentId(), tc.getDocumentTitle());
+            Integer page = ChunkLocationHelper.resolvePageFast(tc.getMetadata(), tc.getContent());
 
             chunkCandidates.add(AiChunkCandidate.builder()
-                    .chunkId(tc.getId())
-                    .documentId(doc.getId())
-                    .documentTitle(doc.getTitle())
-                    .versionId(ver.getId())
+                    .chunkId(tc.getChunkId())
+                    .documentId(tc.getDocumentId())
+                    .documentTitle(tc.getDocumentTitle())
+                    .versionId(tc.getVersionId())
                     .sequenceNumber(tc.getSequenceNumber())
                     .content(tc.getContent())
-                    .page(loc.page() != null ? loc.page() : 0)
+                    .page(page != null ? page : 0)
                     .build());
         }
 

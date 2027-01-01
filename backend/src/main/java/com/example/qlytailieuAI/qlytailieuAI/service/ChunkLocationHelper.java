@@ -24,6 +24,22 @@ public final class ChunkLocationHelper {
 
     public record Location(Integer page, String sheet) {}
 
+    public static Integer resolvePageFast(String meta, String chunkContent) {
+        if (meta != null && !meta.isBlank()) {
+            try {
+                JsonNode node = MAPPER.readTree(meta);
+                if (node.hasNonNull("page") && node.get("page").isInt()) {
+                    return node.get("page").asInt();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (chunkContent != null && !chunkContent.isEmpty()) {
+            return findFirstMatchInt(SLIDE_PATTERN, chunkContent);
+        }
+        return null;
+    }
+
     public static Location resolveLocation(TextChunk chunk) {
         if (chunk == null) return new Location(null, null);
 

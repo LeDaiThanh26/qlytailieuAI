@@ -105,20 +105,19 @@ public class RagService {
                 .build();
         messageRepository.save(questionMessage);
 
-        List<TextChunk> activeChunks = textChunkRepository.findActiveChunksByDocumentIds(selectedDocumentIds);
-        List<AiChunkCandidate> chunkCandidates = new ArrayList<>();
-        for (TextChunk tc : activeChunks) {
-            var ver = tc.getExtractedContent().getDocumentVersion();
-            var doc = ver.getDocument();
-            var loc = ChunkLocationHelper.resolveLocation(tc);
+        List<TextChunkRepository.ActiveChunkProjection> activeChunks =
+                textChunkRepository.findActiveChunkProjectionsByDocumentIds(selectedDocumentIds);
+        List<AiChunkCandidate> chunkCandidates = new ArrayList<>(activeChunks.size());
+        for (var tc : activeChunks) {
+            Integer page = ChunkLocationHelper.resolvePageFast(tc.getMetadata(), tc.getContent());
             chunkCandidates.add(AiChunkCandidate.builder()
-                    .chunkId(tc.getId())
-                    .documentId(doc.getId())
-                    .documentTitle(doc.getTitle())
-                    .versionId(ver.getId())
+                    .chunkId(tc.getChunkId())
+                    .documentId(tc.getDocumentId())
+                    .documentTitle(tc.getDocumentTitle())
+                    .versionId(tc.getVersionId())
                     .sequenceNumber(tc.getSequenceNumber())
                     .content(tc.getContent())
-                    .page(loc.page() != null ? loc.page() : 1)
+                    .page(page != null ? page : 1)
                     .build());
         }
 
