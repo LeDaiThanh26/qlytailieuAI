@@ -18,6 +18,15 @@ public interface DocumentCategoryRepository
 
     List<DocumentCategory> findAllByDocument_IdIn(List<Integer> documentIds);
 
+    @Query("""
+        SELECT dc FROM DocumentCategory dc
+        JOIN FETCH dc.category c
+        WHERE dc.document.id IN :documentIds
+          AND (c.status IS NULL OR UPPER(c.status) <> 'DELETED')
+        ORDER BY c.name ASC
+    """)
+    List<DocumentCategory> findAllActiveWithCategoryByDocumentIds(@Param("documentIds") List<Integer> documentIds);
+
     long countByCategory_IdAndDocument_DeletedFalse(Integer categoryId);
 
     @Query("""

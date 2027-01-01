@@ -208,9 +208,7 @@ public class DocumentService {
             );
         }
 
-        return docs.stream()
-                .map(this::toDocumentResponse)
-                .toList();
+        return toDocumentResponses(docs, user);
     }
 
     @Transactional(readOnly = true)
@@ -346,11 +344,9 @@ public class DocumentService {
     @Transactional(readOnly = true)
     public List<DocumentResponse> getTrashDocuments() {
         User user = currentUserService.getCurrentUser();
-        return documentRepository
-                .findAllByUploader_IdAndDeletedTrueOrderByDeletedAtDesc(user.getId())
-                .stream()
-                .map(this::toDocumentResponse)
-                .toList();
+        List<Document> docs = documentRepository
+                .findAllByUploader_IdAndDeletedTrueOrderByDeletedAtDesc(user.getId());
+        return toDocumentResponses(docs, user);
     }
 
     // 5c. Khôi phục tài liệu từ thùng rác
@@ -807,19 +803,79 @@ public class DocumentService {
                 );
     }
 
+    private List<DocumentResponse> toDocumentResponses(List<Document> documents, User user) {
+        if (documents == null || documents.isEmpty()) {
+            return List.of();
+        }
+
+        List<Integer> docIds = documents.stream()
+                .map(Document::getId)
+                .toList();
+
+        java.util.Map<Integer, DocumentVersion> currentVersionByDocId = documentVersionRepository
+                .findAllByDocument_IdInAndIsCurrentTrue(docIds)
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        v -> v.getDocument().getId(),
+                        java.util.function.Function.identity(),
+                        (a, b) -> a
+                ));
+
+        java.util.Map<Integer, List<CategoryResponse>> categoriesByDocId = new java.util.HashMap<>();
+        for (DocumentCategory dc : documentCategoryRepository.findAllActiveWithCategoryByDocumentIds(docIds)) {
+            categoriesByDocId
+                    .computeIfAbsent(dc.getDocument().getId(), k -> new java.util.ArrayList<>())
+                    .add(categoryMapper.toCategoryResponse(dc.getCategory()));
+        }
+
+        java.util.Set<Integer> starredDocIds = documentStarRepository
+                .findStarredDocumentIdsByUserId(user.getId());
+
+        return documents.stream()
+                .map(doc -> buildDocumentResponse(
+                        doc,
+                        currentVersionByDocId.get(doc.getId()),
+                        categoriesByDocId.getOrDefault(doc.getId(), List.of()),
+                        starredDocIds.contains(doc.getId())
+                ))
+                .toList();
+    }
+
     private DocumentResponse toDocumentResponse(
             Document document,
             DocumentVersion version
     ) {
+        List<CategoryResponse> categories = documentCategoryRepository
+                .findAllByDocument_IdOrderByCategory_NameAsc(document.getId())
+                .stream()
+                .map(DocumentCategory::getCategory)
+                .filter(cat -> cat != null && !"DELETED".equalsIgnoreCase(cat.getStatus()))
+                .map(categoryMapper::toCategoryResponse)
+                .toList();
+        return buildDocumentResponse(
+                document,
+                version,
+                categories,
+                isStarredByCurrentUser(document.getId())
+        );
+    }
 
+    private DocumentResponse buildDocumentResponse(
+            Document document,
+            DocumentVersion version,
+            List<CategoryResponse> categories,
+            boolean starred
+    ) {
         DocumentResponse response =
                 documentMapper.toDocumentResponse(document);
 
-        response.setOriginalFilename(version.getOriginalFilename());
-        response.setFileSize(version.getFileSize());
-        response.setCurrentVersion(version.getVersionNumber());
-        response.setNotes(version.getNotes());
-        response.setDescription(version.getNotes());
+        if (version != null) {
+            response.setOriginalFilename(version.getOriginalFilename());
+            response.setFileSize(version.getFileSize());
+            response.setCurrentVersion(version.getVersionNumber());
+            response.setNotes(version.getNotes());
+            response.setDescription(version.getNotes());
+        }
 
         String docStatus = document.getStatus();
         if ("ACTIVE".equalsIgnoreCase(docStatus)) {
@@ -839,15 +895,8 @@ public class DocumentService {
             response.setReviewStatus("NONE");
         }
 
-        List<CategoryResponse> categories = documentCategoryRepository
-                .findAllByDocument_IdOrderByCategory_NameAsc(document.getId())
-                .stream()
-                .map(DocumentCategory::getCategory)
-                .filter(cat -> cat != null && !"DELETED".equalsIgnoreCase(cat.getStatus()))
-                .map(categoryMapper::toCategoryResponse)
-                .toList();
         response.setCategories(categories);
-        response.setStarred(isStarredByCurrentUser(document.getId()));
+        response.setStarred(starred);
 
         return response;
     }
@@ -880,17 +929,17 @@ public class DocumentService {
     public List<DocumentResponse> getStarredDocuments() {
         User user = currentUserService.getCurrentUser();
         List<DocumentStar> stars = documentStarRepository.findAllActiveByUserId(user.getId());
-        List<DocumentResponse> out = new java.util.ArrayList<>();
+        List<Document> accessibleDocs = new java.util.ArrayList<>();
         for (DocumentStar ds : stars) {
             Document doc = ds.getDocument();
             try {
                 documentAccessService.getAccessibleDocument(doc.getId(), user);
-                out.add(toDocumentResponse(doc));
+                accessibleDocs.add(doc);
             } catch (Exception ignored) {
                 // Bỏ qua nếu quyền chia sẻ đã hết hạn hoặc tài liệu không còn quyền truy cập
             }
         }
-        return out;
+        return toDocumentResponses(accessibleDocs, user);
     }
 
     @Transactional(readOnly = true)

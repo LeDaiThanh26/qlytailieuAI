@@ -35,6 +35,10 @@ public interface DocumentVersionRepository
             Integer documentId
     );
 
+    List<DocumentVersion> findAllByDocument_IdInAndIsCurrentTrue(
+            List<Integer> documentIds
+    );
+
     Optional<DocumentVersion> findByIdAndDocument_Id(
             Integer versionId,
             Integer documentId

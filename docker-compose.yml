@@ -78,9 +78,10 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DBMS_CONNECTION: jdbc:mysql://mysql:3306/be_aifile?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
-      DBMS_USERNAME: root
-      DBMS_PASSWORD: ${DB_PASSWORD:-123456}
+      DBMS_CONNECTION: jdbc:mysql://${TIDB_HOST}:${TIDB_PORT}/${TIDB_DATABASE}?useUnicode=true&characterEncoding=UTF-8&sslMode=VERIFY_IDENTITY&cachePrepStmts=true&prepStmtCacheSize=250&prepStmtCacheSqlLimit=2048&useServerPrepStmts=true&rewriteBatchedStatements=true
+      DBMS_USERNAME: ${TIDB_USERNAME}
+      DBMS_PASSWORD: ${TIDB_PASSWORD}
+
       AI_SERVICE_BASE_URL: http://ai-service:8000
       JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Hãy đặt JWT_SIGNER_KEY (>= 64 ký tự) trong file .env}
       FILE_UPLOAD_DIR: /app/uploads
@@ -92,8 +93,6 @@ services:
       CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-docai}
       TZ: Asia/Ho_Chi_Minh
     depends_on:
-      mysql:
-        condition: service_healthy
       ai-service:
         condition: service_started
     networks:
@@ -115,24 +114,6 @@ services:
     environment:
       TZ: Asia/Ho_Chi_Minh
     depends_on:
-      - backend
-    networks:
-      - docai-network
-
-  # ==========================================
-  # 5. CLOUDFLARE TUNNEL (tuỳ chọn): đưa app ra Internet bằng tên miền riêng
-  #    Chỉ chạy khi dùng:  docker compose --profile tunnel up -d
-  # ==========================================
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: docai-cloudflared
-    restart: unless-stopped
-    profiles: ["tunnel"]
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
-    depends_on:
-      - frontend
       - backend
     networks:
       - docai-network
