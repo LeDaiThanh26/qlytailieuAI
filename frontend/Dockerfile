@@ -9,6 +9,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN mkdir -p /app/public
 
 # Biến môi trường lúc build (để client gọi backend qua port host của máy)
 # Có thể ghi đè bằng --build-arg (docker-compose truyền qua PUBLIC_API_BASE_URL trong .env)
