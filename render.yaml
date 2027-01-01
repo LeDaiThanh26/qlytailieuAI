@@ -46,7 +46,7 @@ services:
       - key: JAVA_TOOL_OPTIONS
         value: "-Xmx200m -Xms96m -XX:MaxMetaspaceSize=110m -XX:ReservedCodeCacheSize=32m -XX:+UseSerialGC -Xss256k"
       - key: DB_POOL_SIZE
-        value: "3"
+        value: "10"
       - key: DBMS_CONNECTION
         sync: false
       - key: DBMS_USERNAME
