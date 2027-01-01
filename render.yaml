@@ -44,9 +44,9 @@ services:
     dockerContext: ./backend
     envVars:
       - key: JAVA_TOOL_OPTIONS
-        value: "-XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC -Xss256k"
+        value: "-Xmx240m -Xms128m -XX:MaxMetaspaceSize=120m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -Xss256k"
       - key: DB_POOL_SIZE
-        value: "5"
+        value: "3"
       - key: DBMS_CONNECTION
         sync: false
       - key: DBMS_USERNAME
