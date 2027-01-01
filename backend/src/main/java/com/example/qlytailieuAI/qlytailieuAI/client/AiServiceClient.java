@@ -60,6 +60,16 @@ public class AiServiceClient {
     @Value("${ai.service.base-url:http://localhost:8000}")
     private String baseUrl;
 
+    @jakarta.annotation.PostConstruct
+    void normalizeBaseUrl() {
+        if (baseUrl != null) {
+            baseUrl = baseUrl.trim().replaceAll("/+$", "");
+            if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
+                baseUrl = "http://" + baseUrl;
+            }
+        }
+    }
+
     public AiSemanticSearchResponse semanticSearch(AiSemanticSearchRequest request) {
         try {
             return restTemplate.postForObject(

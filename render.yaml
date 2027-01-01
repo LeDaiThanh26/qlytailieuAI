@@ -59,7 +59,7 @@ services:
         fromService:
           type: web
           name: docai-ai-service
-          property: url
+          property: hostport
       - key: STORAGE_TYPE
         value: cloudinary
       - key: CLOUDINARY_CLOUD_NAME
