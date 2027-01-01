@@ -241,6 +241,194 @@ class QdrantVectorStore:
         return {"backend": self.backend, "collection": self.collection, "vectors": self.count()}
 
 
+class TiDBVectorStore:
+    """Lưu vector trực tiếp vào TiDB Cloud (VECTOR + VEC_COSINE_DISTANCE), không tốn RAM."""
+
+    backend = "tidb"
+
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        database: str,
+        username: str,
+        password: str,
+        table: str = "doc_chunk_vectors",
+    ):
+        self.host = host
+        self.port = port
+        self.database = database
+        self.username = username
+        self.password = password
+        self.table = table
+        self._lock = threading.Lock()
+        self._conn = None
+        self._table_ready = False
+        # Kiểm tra kết nối ngay khi khởi tạo để fallback sớm nếu cấu hình sai
+        with self._lock:
+            self._get_conn().ping(reconnect=True)
+
+    def _get_conn(self):
+        import ssl
+        import pymysql
+
+        if self._conn is None or not self._conn.open:
+            self._conn = pymysql.connect(
+                host=self.host,
+                port=self.port,
+                user=self.username,
+                password=self.password,
+                database=self.database,
+                ssl=ssl.create_default_context(),
+                autocommit=True,
+                connect_timeout=15,
+                read_timeout=30,
+                write_timeout=30,
+            )
+        else:
+            self._conn.ping(reconnect=True)
+        return self._conn
+
+    def _table_exists(self) -> bool:
+        if self._table_ready:
+            return True
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                cur.execute("SHOW TABLES LIKE %s", (self.table,))
+                exists = cur.fetchone() is not None
+            if exists:
+                self._table_ready = True
+            return exists
+
+    def _ensure_table(self, dim: int) -> None:
+        if self._table_ready:
+            return
+        with self._lock:
+            if self._table_ready:
+                return
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    CREATE TABLE IF NOT EXISTS `{self.table}` (
+                        chunk_key VARCHAR(128) PRIMARY KEY,
+                        chunk_id BIGINT NOT NULL,
+                        document_id BIGINT NOT NULL,
+                        embedding VECTOR({int(dim)}) NOT NULL,
+                        INDEX idx_chunk_id (chunk_id),
+                        INDEX idx_document_id (document_id)
+                    )
+                    """
+                )
+            self._table_ready = True
+
+    def existing_keys(self, keys: Iterable[str]) -> Set[str]:
+        key_list = list(dict.fromkeys(keys))
+        if not key_list or not self._table_exists():
+            return set()
+        found: Set[str] = set()
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                for part in _chunks(key_list):
+                    placeholders = ",".join(["%s"] * len(part))
+                    cur.execute(
+                        f"SELECT chunk_key FROM `{self.table}` WHERE chunk_key IN ({placeholders})",
+                        tuple(part),
+                    )
+                    for row in cur.fetchall():
+                        found.add(str(row[0]))
+        return found
+
+    def upsert(self, items: List[VectorItem]) -> None:
+        if not items:
+            return
+        import json
+
+        self._ensure_table(len(items[0][3]))
+        chunk_ids = sorted({int(it[1]) for it in items})
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                for part in _chunks(chunk_ids):
+                    placeholders = ",".join(["%s"] * len(part))
+                    cur.execute(
+                        f"DELETE FROM `{self.table}` WHERE chunk_id IN ({placeholders})",
+                        tuple(part),
+                    )
+                for part in _chunks(items, 100):
+                    rows = [
+                        (
+                            str(key),
+                            int(chunk_id),
+                            int(doc_id),
+                            json.dumps([float(x) for x in vec]),
+                        )
+                        for key, chunk_id, doc_id, vec in part
+                    ]
+                    cur.executemany(
+                        f"""
+                        INSERT INTO `{self.table}` (chunk_key, chunk_id, document_id, embedding)
+                        VALUES (%s, %s, %s, %s)
+                        ON DUPLICATE KEY UPDATE
+                            chunk_id = VALUES(chunk_id),
+                            document_id = VALUES(document_id),
+                            embedding = VALUES(embedding)
+                        """,
+                        rows,
+                    )
+
+    def similarities(self, query_vector: np.ndarray, keys: Sequence[str]) -> Dict[str, float]:
+        if not keys or not self._table_exists():
+            return {}
+        import json
+
+        qv = json.dumps([float(x) for x in query_vector])
+        out: Dict[str, float] = {}
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                for part in _chunks(list(dict.fromkeys(keys))):
+                    placeholders = ",".join(["%s"] * len(part))
+                    cur.execute(
+                        f"""
+                        SELECT chunk_key, 1 - VEC_COSINE_DISTANCE(embedding, %s) AS score
+                        FROM `{self.table}`
+                        WHERE chunk_key IN ({placeholders})
+                        """,
+                        (qv, *part),
+                    )
+                    for row in cur.fetchall():
+                        if row[1] is not None:
+                            out[str(row[0])] = float(row[1])
+        return out
+
+    def count(self) -> int:
+        if not self._table_exists():
+            return 0
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT COUNT(*) FROM `{self.table}`")
+                row = cur.fetchone()
+                return int(row[0]) if row else 0
+
+    def delete_by_document(self, document_id: int) -> None:
+        if not self._table_exists():
+            return
+        with self._lock:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"DELETE FROM `{self.table}` WHERE document_id = %s",
+                    (int(document_id),),
+                )
+
+    def info(self) -> dict:
+        return {"backend": self.backend, "table": self.table, "vectors": self.count()}
+
+
 def migrate_pickle_to_store(pickle_path: str, store) -> int:
     """Chuyển cache pickle cũ sang store mới (một lần) để khỏi phải embed lại, tiết kiệm quota Gemini."""
     if not os.path.exists(pickle_path):
@@ -268,15 +456,40 @@ def migrate_pickle_to_store(pickle_path: str, store) -> int:
 
 
 def build_vector_store(cache_path: str):
-    from app.config import QDRANT_API_KEY, QDRANT_COLLECTION, QDRANT_URL
+    from app.config import (
+        QDRANT_API_KEY,
+        QDRANT_COLLECTION,
+        QDRANT_URL,
+        TIDB_DATABASE,
+        TIDB_HOST,
+        TIDB_PASSWORD,
+        TIDB_PORT,
+        TIDB_USERNAME,
+        TIDB_VECTOR_TABLE,
+    )
 
-    if not QDRANT_URL:
-        logger.info("Chưa đặt QDRANT_URL -> lưu vector ở RAM + file pickle (cách cũ).")
-        return LocalVectorStore(cache_path)
-    try:
-        store = QdrantVectorStore(QDRANT_URL, QDRANT_COLLECTION, QDRANT_API_KEY)
-        logger.info("Dùng Qdrant tại %s, collection '%s'.", QDRANT_URL, QDRANT_COLLECTION)
-        return store
-    except Exception as e:
-        logger.warning("Không khởi tạo được Qdrant (%s) -> dùng lưu cục bộ.", e)
-        return LocalVectorStore(cache_path)
+    if QDRANT_URL:
+        try:
+            store = QdrantVectorStore(QDRANT_URL, QDRANT_COLLECTION, QDRANT_API_KEY)
+            logger.info("Dùng Qdrant tại %s, collection '%s'.", QDRANT_URL, QDRANT_COLLECTION)
+            return store
+        except Exception as e:
+            logger.warning("Không khởi tạo được Qdrant (%s) -> thử fallback.", e)
+
+    if TIDB_HOST and TIDB_DATABASE and TIDB_USERNAME:
+        try:
+            store = TiDBVectorStore(
+                host=TIDB_HOST,
+                port=TIDB_PORT,
+                database=TIDB_DATABASE,
+                username=TIDB_USERNAME,
+                password=TIDB_PASSWORD,
+                table=TIDB_VECTOR_TABLE,
+            )
+            logger.info("Dùng TiDB Vector tại %s/%s (bảng '%s').", TIDB_HOST, TIDB_DATABASE, TIDB_VECTOR_TABLE)
+            return store
+        except Exception as e:
+            logger.warning("Không khởi tạo được TiDB Vector (%s) -> dùng lưu cục bộ.", e)
+
+    logger.info("Chưa đặt QDRANT_URL/TIDB_HOST -> lưu vector ở RAM + file pickle.")
+    return LocalVectorStore(cache_path)

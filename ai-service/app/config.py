@@ -28,10 +28,18 @@ GEMINI_API_KEY = GEMINI_API_KEYS[0] if GEMINI_API_KEYS else ""
 PORT = int(os.getenv("PORT", "8000"))
 HOST = os.getenv("HOST", "0.0.0.0")
 
-# Qdrant (cơ sở dữ liệu vector). Để trống QDRANT_URL thì lưu vector ở RAM + file pickle như cũ.
+# Qdrant (cơ sở dữ liệu vector). Để trống QDRANT_URL thì dùng TiDB Vector (nếu có TIDB_HOST) hoặc LocalVectorStore.
 QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "doc_chunks").strip() or "doc_chunks"
+
+# TiDB Cloud Vector (thay thế Qdrant khi deploy cloud không cần thêm dịch vụ ngoài)
+TIDB_HOST = os.getenv("TIDB_HOST", "").strip()
+TIDB_PORT = int(os.getenv("TIDB_PORT", "4000") or "4000")
+TIDB_DATABASE = os.getenv("TIDB_DATABASE", "").strip()
+TIDB_USERNAME = os.getenv("TIDB_USERNAME", "").strip()
+TIDB_PASSWORD = os.getenv("TIDB_PASSWORD", "").strip()
+TIDB_VECTOR_TABLE = os.getenv("TIDB_VECTOR_TABLE", "doc_chunk_vectors").strip() or "doc_chunk_vectors"
 
 # Cấu hình lưu trữ file trên Cloudinary.
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()

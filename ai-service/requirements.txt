@@ -12,3 +12,4 @@ google-genai>=0.1.1
 qdrant-client>=1.12.1,<1.13
 rank-bm25>=0.2.2
 datasketch>=1.6.5
+pymysql>=1.1.0

@@ -12,12 +12,18 @@ services:
         sync: false
       - key: GEMINI_API_KEYS
         sync: false
-      - key: QDRANT_URL
+      - key: TIDB_HOST
         sync: false
-      - key: QDRANT_API_KEY
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_DATABASE
         sync: false
-      - key: QDRANT_COLLECTION
-        value: doc_chunks
+      - key: TIDB_USERNAME
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_VECTOR_TABLE
+        value: doc_chunk_vectors
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
